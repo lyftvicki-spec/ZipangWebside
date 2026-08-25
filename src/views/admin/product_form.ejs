@@ -1,0 +1,261 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title"><%= editing ? '編輯商品' : '新增商品' %></h1>
+
+<form action="<%= editing ? '/admin/products/' + product.id : '/admin/products' %>" method="post" enctype="multipart/form-data" class="form-card">
+  <div class="form-row">
+    <div class="form-group">
+      <label>商品名稱 *</label>
+      <input type="text" name="title" value="<%= product.title || '' %>" required>
+    </div>
+    <div class="form-group">
+      <label>分類（系列 / 子分類）*</label>
+      <select name="category_id" required>
+        <% cats.forEach(function(c){ %>
+          <option value="<%= c.id %>" <%= product.category_id === c.id ? 'selected' : '' %>><%= c.series %> › <%= c.name %></option>
+        <% }) %>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>價格（NT$）*（實體商品）</label>
+      <input type="number" name="price" step="0.01" min="0" value="<%= product.price || '' %>" required>
+    </div>
+    <div class="form-group">
+      <label>電子檔下載價格（NT$）</label>
+      <input type="number" name="download_price" step="0.01" min="0" value="<%= product.download_price || 0 %>" placeholder="填 0 表示不提供電子檔下載">
+      <p class="muted">若提供電子檔下載：填寫下載價格並於下方「電子檔」上傳檔案。</p>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>庫存數量（實體商品填寫）</label>
+      <input type="number" name="stock" min="0" value="<%= product.stock || 0 %>">
+    </div>
+    <div class="form-group">
+      <label>
+        <input type="checkbox" name="is_digital" <%= product.is_digital ? 'checked' : '' %>>
+        純數位商品（不寄實體，直接以下載價格販售）
+      </label>
+      <p class="muted">一般商品維持「實體＋電子檔」兩種販售，此項僅用於純數位商品。</p>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>品號（選填）</label>
+      <input type="text" name="sku" value="<%= product.sku || '' %>" placeholder="例如：ZP-PAPER-L01">
+    </div>
+    <div class="form-group">
+      <label>材質（選填）</label>
+      <input type="text" name="material" value="<%= product.material || '' %>" placeholder="例如：日本和紙、LED 燈座">
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>規格（款式 / 型號等，選填）</label>
+      <input type="text" name="spec" value="<%= product.spec || '' %>" placeholder="例如：標準版 / 加燈版">
+    </div>
+    <div class="form-group">
+      <label>尺寸（選填）</label>
+      <input type="text" name="dimensions" value="<%= product.dimensions || '' %>" placeholder="例如：約 20 x 20 x 30 公分">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>商品品牌（選填）</label>
+    <select name="brand_id">
+      <option value="0">（無品牌）</option>
+      <% brands.forEach(function(b){ %>
+        <option value="<%= b.id %>" <%= Number(product.brand_id || 0) === b.id ? 'selected' : '' %>><%= b.name %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label>商品描述</label>
+    <textarea name="description" rows="5"><%= product.description || '' %></textarea>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label>商品圖片（最多 11 張，第一張為封面）</label>
+      <input type="file" name="image" accept="image/*" multiple>
+      <p class="muted">可一次選取多張，或分次上傳；最多 11 張。<b>第一張＝封面＝首頁顯示的照片</b>。選取後可點「裁切」在正方形相框內縮放、移動，決定顯示範圍。</p>
+      <div id="imgNewList" class="img-multi"></div>
+      <% if (editing) { %>
+        <% var imgs = []; try { imgs = JSON.parse(product.images || '[]'); } catch (e) {} %>
+        <% if (!imgs.length && product.image) imgs = [product.image]; %>
+        <% if (imgs.length) { %>
+          <p class="muted" style="margin-top:10px">現有圖片：勾選「保留」，選擇「封面」設定主要照片；點「裁切」可重新調整顯示範圍。</p>
+          <div class="img-multi">
+            <% imgs.forEach(function(f){ %>
+              <div class="img-multi-item" data-file="<%= f %>">
+                <img src="/uploads/products/<%= f %>" alt="">
+                <div class="img-item-actions">
+                  <label class="img-keep">
+                    <input type="checkbox" name="keep" value="<%= f %>" checked> 保留
+                  </label>
+                  <label class="img-cover">
+                    <input type="radio" name="main_image" value="<%= f %>" <%= f === product.image ? 'checked' : '' %>> 封面
+                  </label>
+                  <button type="button" class="btn btn-sm recrop-btn" data-src="/uploads/products/<%= f %>" data-name="<%= f %>">裁切</button>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+    <div class="form-group">
+      <label>電子檔（PDF / SVG / DXF / PNG 等下載檔案，最多 5 個）</label>
+      <input type="file" name="file" multiple>
+      <% if (editing && productFiles && productFiles.length > 0) { %>
+        <p class="muted">目前電子檔（<%= productFiles.length %> 個）：</p>
+        <ul class="muted" style="margin:4px 0 0 18px; font-size:13px;">
+          <% productFiles.forEach(function(pf) { %>
+            <li><%= pf.file_name %>（<%= (pf.file_size / 1024 / 1024).toFixed(1) %> MB）</li>
+          <% }) %>
+        </ul>
+      <% } else if (editing && product.file_path) { %>
+        <p class="muted">目前電子檔：<%= product.file_name %>（大小上限 200MB）</p>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= editing ? '儲存變更' : '新增商品' %></button>
+    <a href="/admin/products" class="btn btn-outline">取消</a>
+  </div>
+</form>
+
+<script src="/vendor/cropper/cropper.min.js"></script>
+<link rel="stylesheet" href="/vendor/cropper/cropper.min.css">
+
+<div class="crop-modal-backdrop" id="cropModal" style="display:none">
+  <div class="crop-modal">
+    <h3>調整商品圖片（正方形裁切）</h3>
+    <div class="crop-wrap"><img id="cropImg" alt=""></div>
+    <p class="muted">拖曳圖片可移動位置，滾輪可縮放；框內即為最終顯示範圍。</p>
+    <div class="form-actions" style="margin-top:12px">
+      <button type="button" class="btn btn-outline" id="cropCancel">取消</button>
+      <button type="button" class="btn btn-primary" id="cropApply">套用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById('cropModal');
+  var imgEl = document.getElementById('cropImg');
+  var applyBtn = document.getElementById('cropApply');
+  var cancelBtn = document.getElementById('cropCancel');
+  var cropper = null;
+  var pending = null;
+
+  function open(src, cb) {
+    pending = cb;
+    modal.style.display = 'flex';
+    imgEl.src = src;
+    imgEl.onload = function () {
+      if (cropper) cropper.destroy();
+      cropper = new Cropper(imgEl, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+    };
+  }
+  function close() {
+    if (cropper) { cropper.destroy(); cropper = null; }
+    modal.style.display = 'none';
+    pending = null;
+  }
+  function croppedFile(name) {
+    var canvas = cropper.getCroppedCanvas({ width: 1000, height: 1000 });
+    return new Promise(function (resolve) {
+      canvas.toBlob(function (blob) {
+        resolve(new File([blob], name, { type: 'image/jpeg' }));
+      }, 'image/jpeg', 0.9);
+    });
+  }
+  applyBtn.addEventListener('click', function () {
+    if (!cropper) return;
+    croppedFile('crop-' + Date.now() + '.jpg').then(function (f) {
+      if (pending) pending(f);
+      close();
+    });
+  });
+  cancelBtn.addEventListener('click', close);
+  modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+  var fileInput = document.querySelector('input[name="image"]');
+  var newList = document.getElementById('imgNewList');
+
+  function refreshInput(arr) {
+    var dt = new DataTransfer();
+    arr.forEach(function (f) { dt.items.add(f); });
+    fileInput.files = dt.files;
+    renderNewList();
+  }
+  function renderNewList() {
+    newList.innerHTML = '';
+    var files = Array.prototype.slice.call(fileInput.files);
+    files.forEach(function (f, i) {
+      var url = URL.createObjectURL(f);
+      var item = document.createElement('div');
+      item.className = 'img-multi-item';
+      item.innerHTML = '<img src="' + url + '"><div class="img-item-actions">' +
+        '<button type="button" class="btn btn-sm" data-crop="' + i + '">裁切</button>' +
+        '<button type="button" class="btn btn-sm btn-danger" data-remove="' + i + '">移除</button></div>';
+      newList.appendChild(item);
+    });
+    newList.querySelectorAll('[data-crop]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = +b.dataset.crop;
+        var f = fileInput.files[i];
+        open(URL.createObjectURL(f), function (cropped) {
+          var arr = Array.prototype.slice.call(fileInput.files);
+          arr[i] = cropped;
+          refreshInput(arr);
+        });
+      });
+    });
+    newList.querySelectorAll('[data-remove]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var arr = Array.prototype.slice.call(fileInput.files);
+        arr.splice(+b.dataset.remove, 1);
+        refreshInput(arr);
+      });
+    });
+  }
+  fileInput.addEventListener('change', renderNewList);
+
+  document.querySelectorAll('.recrop-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var item = b.closest('.img-multi-item');
+      open(b.dataset.src, function (cropped) {
+        var fd = new FormData();
+        fd.append('crop', cropped, 'crop-' + Date.now() + '.jpg');
+        fetch('/admin/products/crop', { method: 'POST', body: fd })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (!j.ok) return;
+            var prev = item.querySelector('input[name="crop_add"]');
+            if (prev) prev.remove();
+            var h = document.createElement('input');
+            h.type = 'hidden'; h.name = 'crop_add'; h.value = j.filename;
+            item.appendChild(h);
+            item.querySelector('input[name="keep"]').checked = false;
+            var radio = item.querySelector('input[name="main_image"]');
+            if (radio && radio.checked) radio.value = j.filename;
+            item.querySelector('img').src = '/uploads/products/' + j.filename;
+            b.dataset.src = '/uploads/products/' + j.filename;
+          });
+      });
+    });
+  });
+})();
+</script>
+
+<%- include('../partials/admin_footer') %>

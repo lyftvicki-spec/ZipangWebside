@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+
+<h1 class="page-title">購物車</h1>
+
+<% if (cart.length === 0) { %>
+  <div class="empty-box">
+    <p>購物車是空的。</p>
+    <a href="/" class="btn btn-primary">去逛逛</a>
+  </div>
+<% } else { %>
+  <table class="table cart-table">
+    <thead>
+      <tr><th>商品</th><th>單價</th><th>數量</th><th>小計</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% cart.forEach(function(item){ %>
+        <tr>
+          <td>
+            <%= item.title %>
+            <% if (item.type === 'download') { %><span class="badge badge-digital">電子檔下載</span><% } else if (item.is_digital) { %><span class="badge badge-digital">電子檔</span><% } else { %><span class="badge badge-physical">實體</span><% } %>
+          </td>
+          <td><%= fmtPrice(item.price) %></td>
+          <td>
+            <form action="/cart/update" method="post" class="inline-form">
+              <input type="hidden" name="id" value="<%= item.id %>">
+              <input type="hidden" name="type" value="<%= item.type || 'physical' %>">
+              <input type="number" name="qty" value="<%= item.qty %>" min="1" <%= item.is_digital ? 'disabled' : '' %> class="qty-input">
+              <% if (!item.is_digital) { %><button class="btn btn-sm">更新</button><% } %>
+            </form>
+          </td>
+          <td><%= fmtPrice(item.price * item.qty) %></td>
+          <td>
+            <form action="/cart/remove" method="post">
+              <input type="hidden" name="id" value="<%= item.id %>">
+              <input type="hidden" name="type" value="<%= item.type || 'physical' %>">
+              <button class="btn btn-sm btn-danger">移除</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" class="right">合計</td>
+        <td class="total"><%= fmtPrice(total) %></td>        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  <div class="cart-actions">
+    <a href="/" class="btn btn-outline">繼續購物</a>
+    <a href="/checkout" class="btn btn-primary">前往結帳 →</a>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,62 @@
+<%- include('../partials/header') %>
+
+<h1 class="page-title">我的訂單</h1>
+
+<% if (orders.length === 0) { %>
+  <p class="empty">尚無訂單。</p>
+<% } else { %>
+  <% orders.forEach(function(o){ %>
+    <div class="card order-card">
+      <div class="order-card-head">
+        <span><b>訂單編號</b> <%= o.order_no %></span>
+        <span class="status status-<%= o.status %>">
+          <%= o.status === 'paid' ? '已付款' : (o.status === 'pending' ? '待付款' : o.status) %>
+        </span>
+        <span>下單時間：<%= o.created_at %></span>
+      </div>
+      <table class="table">
+        <thead><tr><th>商品</th><th>單價</th><th>數量</th><th>小計</th></tr></thead>
+        <tbody>
+          <% (itemsByOrder[o.id] || []).forEach(function(it){ %>
+            <tr>
+              <td>
+                <%= it.title %>
+                <% if (it.type === 'download') { %><span class="badge badge-digital">電子檔</span><% } %>
+              </td>
+              <td>NT$ <%= it.price %></td>
+              <td><%= it.qty %></td>
+              <td>NT$ <%= (it.price * it.qty).toFixed(0) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if ((downloadsByOrder[o.id] || []).length) { %>
+        <div class="order-downloads">
+          <b>📥 電子檔下載</b>
+          <ul class="file-list">
+            <% downloadsByOrder[o.id].forEach(function(d){ %>
+              <li>
+                <span>
+                  <%= d.title %>
+                  <% if (d.fileCount > 1) { %><span class="badge badge-digital"><%= d.fileCount %> 檔</span><% } %>
+                </span>
+                <% if (d.expired) { %>
+                  <span class="dl-expired">已超過下載期限</span>
+                <% } else { %>
+                  <a href="/account/download/<%= d.product_id %>" class="btn btn-sm btn-primary">下載</a>
+                <% } %>
+              </li>
+            <% }) %>
+          </ul>
+          <p class="dl-deadline">※ 下載期限：付款後 3 個月內有效。</p>
+        </div>
+      <% } %>
+      <div class="order-card-foot">
+        <span>配送：<%= o.shipping_method || '—' %><% if (o.shipping_fee > 0) { %>（NT$ <%= o.shipping_fee.toFixed(0) %>）<% } %></span>
+        <span>合計：<b>NT$ <%= o.total.toFixed(0) %></b></span>
+      </div>
+    </div>
+  <% }) %>
+<% } %>
+
+<%- include('../partials/footer') %>

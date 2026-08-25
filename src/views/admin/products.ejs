@@ -1,0 +1,138 @@
+<%- include('../partials/admin_header') %>
+
+<div class="admin-toolbar">
+  <h1 class="page-title">實體商品管理</h1>
+  <div class="toolbar-right">
+    <span class="product-count"><%= currentSeries %>商品總數 <b><%= total %></b> 件</span>
+    <a href="/admin/products/new" class="btn btn-primary">＋ 新增商品</a>
+  </div>
+</div>
+<p class="page-sub">依系列分頁各自管理，每個系列每頁顯示 10 件商品，拖曳表格列可調整順序（同頁內）；其他頁的商品可點「置頂」移到第一頁。越上面越優先顯示於首頁。</p>
+
+<div class="series-tabs">
+  <% seriesList.forEach(function(s){ %>
+    <a class="series-tab <%= s === currentSeries ? 'on' : '' %>" href="/admin/products?series=<%= encodeURIComponent(s) %>&page=1"><%= s %></a>
+  <% }) %>
+</div>
+
+<table class="table admin-table">
+  <thead>
+    <tr>
+      <th>圖片</th><th>商品名稱</th><th>分類</th><th>價格</th><th>下載價</th><th>庫存</th><th>類型</th><th>狀態</th><th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% products.forEach(function(p){ %>
+      <tr data-id="<%= p.id %>" draggable="true">
+        <td>
+          <% if (p.image) { %>
+            <img src="/uploads/products/<%= p.image %>" class="thumb">
+          <% } else { %>
+            <span class="muted">—</span>
+          <% } %>
+        </td>
+        <td><%= p.title %></td>
+        <td><%= p.series %> / <%= p.subcategory %></td>
+        <td>NT$ <%= p.price %></td>
+        <td><%= p.download_price > 0 ? 'NT$ ' + p.download_price : '<span class="muted">—</span>' %></td>
+        <td><%= p.is_digital ? '∞' : p.stock %></td>
+        <td>
+          <% if (p.is_digital) { %>
+            <span class="badge badge-digital">數位</span>
+          <% } else if (p.download_price > 0) { %>
+            <span class="badge badge-physical">實體＋電子檔</span>
+          <% } else { %>
+            <span class="badge badge-physical">實體</span>
+          <% } %>
+        </td>
+        <td><%= p.is_active ? '<span class="badge badge-on">上架中</span>' : '<span class="badge badge-off">下架</span>' %></td>
+        <td class="actions">
+          <form action="/admin/products/<%= p.id %>/totop" method="post" class="inline-form">
+            <button class="btn btn-sm btn-outline" title="移到第一頁最上方（首頁最前面）">置頂</button>
+          </form>
+          <a href="/admin/products/<%= p.id %>/edit" class="btn btn-sm">編輯</a>
+          <form action="/admin/products/<%= p.id %>/toggle" method="post" class="inline-form">
+            <button class="btn btn-sm btn-outline"><%= p.is_active ? '下架' : '上架' %></button>
+          </form>
+          <form action="/admin/products/<%= p.id %>/delete" method="post" class="inline-form" onsubmit="return confirm('確定刪除此商品？');">
+            <button class="btn btn-sm btn-danger">刪除</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (products.length === 0) { %>
+      <tr><td colspan="9" class="empty">尚無商品，點右上角「新增商品」開始。</td></tr>
+    <% } %>
+  </tbody>
+</table>
+
+<% if (pageCount > 1) { %>
+  <div class="pagination">
+    <% if (currentPage > 1) { %>
+      <a class="btn btn-sm" href="/admin/products?series=<%= encodeURIComponent(currentSeries) %>&page=<%= currentPage - 1 %>">‹ 上一頁</a>
+    <% } %>
+    <% var _start = Math.max(1, currentPage - 2); var _end = Math.min(pageCount, _start + 4); _start = Math.max(1, _end - 4); %>
+    <% if (_start > 1) { %>
+      <a class="btn btn-sm" href="/admin/products?series=<%= encodeURIComponent(currentSeries) %>&page=1">1</a>
+      <% if (_start > 2) { %><span class="page-info">…</span><% } %>
+    <% } %>
+    <% for (var i = _start; i <= _end; i++) { %>
+      <% if (i === currentPage) { %>
+        <span class="btn btn-sm btn-primary page-current"><%= i %></span>
+      <% } else { %>
+        <a class="btn btn-sm" href="/admin/products?series=<%= encodeURIComponent(currentSeries) %>&page=<%= i %>"><%= i %></a>
+      <% } %>
+    <% } %>
+    <% if (_end < pageCount) { %>
+      <% if (_end < pageCount - 1) { %><span class="page-info">…</span><% } %>
+      <a class="btn btn-sm" href="/admin/products?series=<%= encodeURIComponent(currentSeries) %>&page=<%= pageCount %>"><%= pageCount %></a>
+    <% } %>
+    <% if (currentPage < pageCount) { %>
+      <a class="btn btn-sm" href="/admin/products?series=<%= encodeURIComponent(currentSeries) %>&page=<%= currentPage + 1 %>">下一頁 ›</a>
+    <% } %>
+  </div>
+<% } %>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.admin-table tbody tr[data-id]'));
+  var dragId = null;
+  rows.forEach(function (row) {
+    row.addEventListener('dragstart', function (e) {
+      dragId = row.dataset.id;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    row.addEventListener('dragend', function () {
+      row.classList.remove('dragging');
+      rows.forEach(function (r) { r.classList.remove('drag-over'); });
+    });
+    row.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', function () {
+      row.classList.remove('drag-over');
+    });
+    row.addEventListener('drop', function (e) {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      if (!dragId || dragId === row.dataset.id) return;
+      var all = Array.prototype.map.call(document.querySelectorAll('.admin-table tbody tr[data-id]'), function (r) { return r.dataset.id; });
+      var from = all.indexOf(dragId);
+      var to = all.indexOf(row.dataset.id);
+      all.splice(from, 1);
+      all.splice(to, 0, dragId);
+      fetch('/admin/products/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draggedId: dragId, newOrder: all, page: <%= currentPage %> })
+      }).then(function (res) {
+        if (res.ok) { window.location.reload(); }
+      });
+    });
+  });
+});
+</script>
+
+<%- include('../partials/admin_footer') %>

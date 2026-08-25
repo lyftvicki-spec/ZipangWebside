@@ -1,0 +1,72 @@
+<%- include('../partials/header') %>
+
+<h1 class="page-title">我的帳戶</h1>
+<p class="page-sub">歡迎回來，<b><%= (user.last_name || '') + (user.name || '') %></b>（<%= user.email %>）</p>
+
+<% if (designer) { %>
+  <section class="card" style="margin-bottom:24px;">
+    <h3>🎨 我的設計師聯絡資料（<%= designer.name %>）</h3>
+    <p class="dl-deadline">填寫的 LINE 與 Instagram 會顯示在網站「<a href="/designers">設計師</a>」頁面上，供客戶與您聯繫。</p>
+    <form method="post" action="/account/designer-contact" class="designer-contact-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>LINE 聯絡（網址或 ID）</label>
+          <input type="text" name="line_url" value="<%= designer.line_url || '' %>" placeholder="例如：https://line.me/ti/p/xxxx 或 LINE ID">
+        </div>
+        <div class="form-group">
+          <label>Instagram（網址或帳號）</label>
+          <input type="text" name="instagram_url" value="<%= designer.instagram_url || '' %>" placeholder="例如：https://www.instagram.com/xxxx">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">儲存聯絡資料</button>
+    </form>
+  </section>
+<% } %>
+
+<div class="account-grid">
+  <section class="card">
+    <h3>📥 我的下載（數位商品）</h3>
+    <p class="dl-deadline">※ 下載期限：付款後 3 個月內有效。</p>
+    <% if (files.length === 0) { %>
+      <p class="empty">尚未購買任何數位商品。</p>
+    <% } else { %>
+      <ul class="file-list">
+        <% files.forEach(function(f){ %>
+          <li>
+            <span>
+              <%= f.title %>
+              <% if (f.file_count > 1) { %><span class="badge badge-digital"><%= f.file_count %> 檔</span><% } %>
+            </span>
+            <% if (f.expired) { %>
+              <span class="dl-expired">已超過下載期限</span>
+            <% } else { %>
+              <a href="/account/download/<%= f.product_id %>" class="btn btn-sm btn-primary">下載</a>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h3>📦 我的訂單</h3>
+    <% if (orders.length === 0) { %>
+      <p class="empty">尚無訂單。</p>
+    <% } else { %>
+      <ul class="order-mini-list">
+        <% orders.forEach(function(o){ %>
+          <li>
+            <a href="/account/orders"><b><%= o.order_no %></b></a>
+            <span>NT$ <%= o.total.toFixed(0) %></span>
+            <span class="status status-<%= o.status %>"><%= o.status === 'paid' ? '已付款' : (o.status === 'pending' ? '待付款' : o.status) %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <a href="/account/orders" class="btn btn-sm btn-outline">查看全部訂單</a>
+  </section>
+</div>
+
+<%- include('../partials/ip_notice') %>
+
+<%- include('../partials/footer') %>

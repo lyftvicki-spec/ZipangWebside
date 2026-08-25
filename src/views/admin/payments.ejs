@@ -1,0 +1,91 @@
+<%- include('../partials/admin_header') %>
+
+<div class="admin-toolbar">
+  <h1 class="page-title">金流管理</h1>
+  <p class="muted">設定收款金流：台灣地區結帳使用「藍新 NewebPay」，美國、日本及其他地區使用「Square」。修改後立即生效。</p>
+</div>
+
+<section class="card">
+  <h3>藍新 NewebPay（台灣）</h3>
+  <p class="muted">
+    <% if (newebpay.configured) { %>
+      <span class="badge badge-on">已設定</span>
+    <% } else { %>
+      <span class="badge badge-off">尚未完成設定</span>
+    <% } %>
+    模式：<%= newebpay.mode === 'production' ? '正式（production）' : '測試（stage）' %>
+  </p>
+  <form action="/admin/payments" method="post">
+    <input type="hidden" name="save_newebpay" value="1">
+    <div class="form-row">
+      <div class="form-group">
+        <label>NEWEBPAY_MODE</label>
+        <select name="newebpay_mode">
+          <option value="stage" <%= newebpay.mode === 'stage' ? 'selected' : '' %>>測試（stage）</option>
+          <option value="production" <%= newebpay.mode === 'production' ? 'selected' : '' %>>正式（production）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>特店編號 Merchant ID</label>
+        <input type="text" name="newebpay_merchant_id" value="<%= newebpay.merchantId %>" placeholder="例如 MS17361556">
+      </div>
+      <div class="form-group">
+        <label>HashKey</label>
+        <input type="text" name="newebpay_hash_key" value="<%= newebpay.hashKey %>">
+      </div>
+      <div class="form-group">
+        <label>HashIV</label>
+        <input type="text" name="newebpay_hash_iv" value="<%= newebpay.hashIv %>">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">儲存藍新設定</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h3>Square（美國、日本及其他地區）</h3>
+  <p class="muted">
+    <% if (square.configured) { %>
+      <span class="badge badge-on">已設定</span>
+    <% } else { %>
+      <span class="badge badge-off">尚未完成設定</span>
+    <% } %>
+    模式：<%= square.mode === 'production' ? '正式（production）' : '測試（sandbox）' %>
+  </p>
+  <form action="/admin/payments" method="post">
+    <input type="hidden" name="save_square" value="1">
+    <div class="form-row">
+      <div class="form-group">
+        <label>SQUARE_MODE</label>
+        <select name="square_mode">
+          <option value="sandbox" <%= square.mode === 'sandbox' ? 'selected' : '' %>>測試（sandbox）</option>
+          <option value="production" <%= square.mode === 'production' ? 'selected' : '' %>>正式（production）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Access Token</label>
+        <input type="text" name="square_access_token" value="<%= square.accessToken %>" placeholder="EAAA...">
+      </div>
+      <div class="form-group">
+        <label>Location ID</label>
+        <input type="text" name="square_location_id" value="<%= square.locationId %>" placeholder="L...">
+      </div>
+      <div class="form-group">
+        <label>Application ID</label>
+        <input type="text" name="square_application_id" value="<%= square.applicationId %>" placeholder="sq0idp-...">
+      </div>
+      <div class="form-group">
+        <label>Webhook Signature Key（選填）</label>
+        <input type="text" name="square_webhook_signature_key" value="<%= square.webhookSignatureKey %>">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">儲存 Square 設定</button>
+    </div>
+  </form>
+  <p class="muted">備註：設定儲存於 <code>.env</code> 檔案，請勿將此頁面或 .env 內容公開給非管理員。</p>
+</section>
+
+<%- include('../partials/admin_footer') %>

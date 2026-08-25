@@ -1,0 +1,51 @@
+<%- include('../partials/header') %>
+
+<div class="static-page">
+  <h1>設計師</h1>
+  <p>選擇您偏好的設計師，查看其專精設計與製作項目，並透過電子郵件聯繫商討細節與估價。</p>
+</div>
+
+<% if (designers && designers.length) { %>
+<section class="designer-section">
+  <div class="designer-grid">
+    <% designers.forEach(function(d){ %>
+      <div class="designer-card designer-card-contact">
+        <div class="designer-photo">
+          <% if (d.photo) { %>
+            <img src="/uploads/products/<%= d.photo %>" alt="<%= d.name %>">
+          <% } else { %>
+            <span class="designer-avatar"><%= d.name.charAt(0) %></span>
+          <% } %>
+        </div>
+        <div class="designer-info">
+          <div class="designer-name"><%= d.name %></div>
+          <div class="designer-items"><b>專精設計／製作：</b><%= d.design_items || '未設定' %></div>
+          <% if (d.brand_name) { %>
+            <div class="designer-brand">
+              <% if (d.brand_logo) { %>
+                <img src="<%= d.brand_logo.startsWith('/') ? d.brand_logo : '/uploads/brands/' + d.brand_logo %>" alt="<%= d.brand_name %>" class="designer-brand-logo">
+              <% } %>
+              <span><%= d.brand_name %></span>
+            </div>
+          <% } %>
+          <div class="designer-contact-row">
+            <% if (d.line_url) { %>
+              <a class="btn btn-outline designer-contact" href="<%= d.line_url.indexOf('http') === 0 ? d.line_url : 'https://line.me/ti/p/' + d.line_url %>" target="_blank" rel="noopener">LINE 聯繫</a>
+            <% } %>
+            <% if (d.instagram_url) { %>
+              <a class="btn btn-outline designer-contact" href="<%= d.instagram_url.indexOf('http') === 0 ? d.instagram_url : 'https://www.instagram.com/' + d.instagram_url %>" target="_blank" rel="noopener">Instagram</a>
+            <% } %>
+            <% if (!d.line_url && !d.instagram_url) { %>
+              <span class="muted" style="font-size:13px;">尚未提供聯繫方式</span>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } else { %>
+  <p class="empty">尚無設計師資料。</p>
+<% } %>
+
+<%- include('../partials/footer') %>

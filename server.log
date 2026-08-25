@@ -1,0 +1,6 @@
+
+> handmade-art-store@1.0.0 start
+> node src/server.js
+
+Zipangu 日盤古紙木藝創網站已啟動: http://localhost:3000
+管理後台: http://localhost:3000/admin

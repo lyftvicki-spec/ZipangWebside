@@ -1,0 +1,111 @@
+<%- include('../partials/header') %>
+
+<div class="auth-box">
+  <h1>會員註冊</h1>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+
+  <% if (googleReady || facebookReady) { %>
+    <div class="social-login">
+      <% if (googleReady) { %>
+        <a href="/auth/google" class="social-btn social-google">Google 帳號</a>
+      <% } %>
+      <% if (facebookReady) { %>
+        <a href="/auth/facebook" class="social-btn social-fb">Facebook 帳號</a>
+      <% } %>
+    </div>
+    <div class="or-divider"><span>或</span></div>
+  <% } %>
+
+  <form action="/register" method="post">
+    <label>姓名</label>
+    <div class="phone-row name-row">
+      <input type="text" name="last_name" value="<%= form.last_name || '' %>" placeholder="姓（如：王）" style="max-width:120px">
+      <input type="text" name="name" value="<%= form.name || '' %>" placeholder="名字（如：小明）" required>
+    </div>
+    <label>Email</label>
+    <input type="email" name="email" value="<%= form.email || '' %>" required>
+    <label>電話</label>
+    <div class="phone-row">
+      <select name="phone_code" class="phone-code">
+        <% var CODES = [['+886','台灣'],['+852','香港'],['+853','澳門'],['+86','中國大陸'],['+81','日本'],['+82','韓國'],['+65','新加坡'],['+60','馬來西亞'],['+1','美國/加拿大'],['+44','英國'],['+61','澳洲'],['+62','印尼'],['+63','菲律賓'],['+64','紐西蘭']]; %>
+        <% CODES.forEach(function(c){ %>
+          <option value="<%= c[0] %>" <%= (form.phone_code || '+886') === c[0] ? 'selected' : '' %>><%= c[0] %> <%= c[1] %></option>
+        <% }) %>
+      </select>
+      <input type="tel" name="phone" value="<%= form.phone || '' %>" placeholder="手機號碼">
+    </div>
+    <label>國家</label>
+    <select name="country" id="countrySelect" onchange="countryChanged()">
+      <option value="">請選擇國家</option>
+      <% var COUNTRIES = ['台灣','香港','澳門','中國大陸','日本','韓國','新加坡','馬來西亞','美國','加拿大','英國','澳洲','其他']; %>
+      <% COUNTRIES.forEach(function(c){ %>
+        <option value="<%= c %>" <%= (form.country || '') === c ? 'selected' : '' %>><%= c %></option>
+      <% }) %>
+    </select>
+    <p id="addrHint" class="auth-tip">請先選擇國家，以顯示對應的地址填寫格式。</p>
+
+    <div id="addrFields" style="display:none">
+      <div class="addr-field" id="field-address"><label id="label-address"></label><input type="text" name="address" value="<%= form.address || '' %>"></div>
+      <div class="addr-field" id="field-address2"><label id="label-address2"></label><input type="text" name="address2" value="<%= form.address2 || '' %>"></div>
+      <div class="addr-field" id="field-city"><label id="label-city"></label><input type="text" name="city" value="<%= form.city || '' %>"></div>
+      <div class="addr-field" id="field-region"><label id="label-region"></label><input type="text" name="region" value="<%= form.region || '' %>"></div>
+      <div class="addr-field" id="field-zip"><label id="label-zip"></label><input type="text" name="zip" value="<%= form.zip || '' %>"></div>
+    </div>
+    <label>密碼（至少 8 字，含英文大小寫、數字與符號）</label>
+    <input type="password" name="password" required>
+    <label>確認密碼</label>
+    <input type="password" name="password2" required>
+    <button type="submit" class="btn btn-primary btn-block">註冊</button>
+  </form>
+  <p class="auth-link">已經有帳號？<a href="/login">前往登入</a></p>
+</div>
+
+<script>
+(function () {
+  var ADDRESS_FORMATS = {
+    '台灣': ['zip', 'region', 'city', 'address', 'address2'],
+    '日本': ['zip', 'region', 'city', 'address', 'address2'],
+    '美國': ['address', 'address2', 'city', 'region', 'zip'],
+    '加拿大': ['address', 'address2', 'city', 'region', 'zip'],
+    '英國': ['address', 'address2', 'city', 'region', 'zip'],
+    '澳洲': ['address', 'address2', 'city', 'region', 'zip'],
+    'default': ['address', 'address2', 'city', 'region', 'zip']
+  };
+  var ADDRESS_LABELS = {
+    '台灣': { zip: '郵遞區號', region: '縣市', city: '鄉鎮市區', address: '地址一（街道門牌）', address2: '地址二（選填）' },
+    '日本': { zip: '郵便番号', region: '都道府県', city: '市・区', address: '番地・住所', address2: '建物名・屋號（選填）' },
+    'default': { zip: '區域號碼 / ZIP Code', region: '地區／州 / State', city: '城市 / City', address: 'Address 1（地址一・街道門牌）', address2: 'Address 2（地址二・選填）' }
+  };
+
+  function countryChanged() {
+    var select = document.getElementById('countrySelect');
+    var country = select ? select.value : '';
+    var wrap = document.getElementById('addrFields');
+    var hint = document.getElementById('addrHint');
+    if (!country) {
+      wrap.style.display = 'none';
+      hint.style.display = 'block';
+      return;
+    }
+    hint.style.display = 'none';
+    wrap.style.display = 'block';
+    var order = ADDRESS_FORMATS[country] || ADDRESS_FORMATS['default'];
+    var labels = ADDRESS_LABELS[country] || ADDRESS_LABELS['default'];
+    order.forEach(function (f) {
+      var field = document.getElementById('field-' + f);
+      if (!field) return;
+      wrap.appendChild(field);
+      var lab = document.getElementById('label-' + f);
+      if (lab) lab.textContent = labels[f] || f;
+    });
+  }
+
+  window.countryChanged = countryChanged;
+  document.addEventListener('DOMContentLoaded', function () {
+    var select = document.getElementById('countrySelect');
+    if (select && select.value) countryChanged();
+  });
+})();
+</script>
+
+<%- include('../partials/footer') %>

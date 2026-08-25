@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zipangu 日盤古紙木藝創 - 管理後台入口</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #d6b279;
+    --gold-soft: #AA9135;
+    --cream: #f4f6f9;
+    --muted: #93a3b8;
+    --panel: rgba(255,255,255,0.05);
+    --panel-border: rgba(214,178,121,0.28);
+    --navy: #1e3a5f;
+    --ok: #7ec96f;
+    --down: #e06c5f;
+  }
+  body {
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(214,178,121,0.12), transparent 60%),
+      radial-gradient(900px 500px at 0% 0%, rgba(30,58,95,0.55), transparent 55%),
+      linear-gradient(160deg, #2b3a4a 0%, #1c2733 45%, #141b24 100%);
+    color: var(--cream);
+    display: flex;
+    flex-direction: column;
+  }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { color: #e6c98f; }
+  .wrap { width: min(1180px, 94%); margin: 0 auto; }
+
+  .site-header { border-bottom: 1px solid var(--panel-border); background: rgba(30,58,95,0.35); backdrop-filter: blur(8px); }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 0; flex-wrap: wrap; }
+  .logo { display: flex; flex-direction: column; line-height: 1.25; }
+  .logo-main { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
+  .logo-main b { color: var(--gold); }
+  .logo-sub { font-size: 14px; color: var(--gold-soft); letter-spacing: 3px; }
+  .badge { font-size: 12px; color: var(--navy); background: var(--gold); padding: 2px 10px; border-radius: 999px; font-weight: 800; letter-spacing: 1px; width: fit-content; margin-top: 4px; }
+  .header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--panel-border);
+    background: var(--panel); color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .status.ok { color: var(--cream); border-color: rgba(126,201,111,0.5); }
+  .status.ok .dot { background: var(--ok); box-shadow: 0 0 12px var(--ok); animation: pulse 1.6s infinite; }
+  .status.down { color: var(--cream); border-color: rgba(224,108,95,0.5); }
+  .status.down .dot { background: var(--down); }
+  @keyframes pulse { 50% { box-shadow: 0 0 3px var(--ok); } }
+
+  .hero { padding: 44px 0 8px; }
+  .hero h1 { font-size: 34px; font-weight: 800; }
+  .hero h1 b { color: var(--gold); }
+  .hero p { color: var(--muted); margin-top: 10px; font-size: 15px; line-height: 1.8; max-width: 640px; }
+
+  .quicklinks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 28px 0 40px; }
+  .ql {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+    padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .ql .ic { font-size: 18px; }
+  .ql:hover { transform: translateY(-2px); border-color: rgba(214,178,121,0.55); }
+
+  .site-footer { border-top: 1px solid var(--panel-border); padding: 22px 0; margin-top: auto; }
+  .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="logo">
+      <span class="logo-main">Zipangu <b>日盤古紙木藝創</b></span>
+      <span class="logo-sub">手作品牌網站</span>
+      <span class="badge">管理後台</span>
+    </div>
+    <div class="header-right">
+      <button class="status" id="statusBtn" onclick="toggleStatus()">
+        <span class="dot"></span><span id="statusText">檢查伺服器中…</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <h1><b>管理後台</b> 入口</h1>
+    <p>快速前往常用管理功能。未登入時，後台頁面會先要求輸入管理員帳號與密碼。</p>
+  </section>
+
+  <section class="wrap" id="fileHint" hidden>
+    <div class="notice" style="background:rgba(224,108,95,0.12); border:1px solid rgba(224,108,95,0.4); color:var(--cream); padding:14px 16px; border-radius:10px;">
+      ⚠️ 您目前是以 <b>file://</b> 方式直接開啟這個檔案，瀏覽器可能限制了連線。請改用網址
+      <code>http://127.0.0.1:3000/Admin.html</code> 開啟本頁。
+    </div>
+  </section>
+
+  <section class="wrap quicklinks" id="quicklinks">
+    <a class="ql" data-href="/admin/login" target="_blank"><span class="ic">🔐</span>登入畫面</a>
+    <a class="ql" data-href="/admin/products" target="_blank"><span class="ic">📦</span>商品管理</a>
+    <a class="ql" data-href="/admin/products/new" target="_blank"><span class="ic">✨</span>新增商品</a>
+    <a class="ql" data-href="/admin/files" target="_blank"><span class="ic">📎</span>電子檔管理</a>
+    <a class="ql" data-href="/admin/orders" target="_blank"><span class="ic">🧾</span>訂單管理</a>
+    <a class="ql" data-href="/admin/members" target="_blank"><span class="ic">👥</span>會員管理</a>
+    <a class="ql" data-href="/admin/categories" target="_blank"><span class="ic">🗂️</span>分類管理</a>
+    <a class="ql" data-href="/admin/appearance" target="_blank"><span class="ic">🎨</span>外觀設定</a>
+    <a class="ql" data-href="/admin/brands" target="_blank"><span class="ic">🏷️</span>品牌與設計師</a>
+    <a class="ql" data-href="/admin/shipping" target="_blank"><span class="ic">🚚</span>運費設定</a>
+    <a class="ql" data-href="/admin/admins" target="_blank"><span class="ic">🛡️</span>管理員帳號</a>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>Zipangu 日盤古紙木藝創 — 管理後台入口</span>
+    <span>伺服器：<code>http://127.0.0.1:3000</code></span>
+  </div>
+</footer>
+
+<script>
+  var BASE = getBase();
+  function getBase() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('site')) return q.get('site').replace(/\/+$/, '');
+    if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
+    return 'http://127.0.0.1:3000';
+  }
+  var IS_FILE = location.protocol === 'file:';
+  if (IS_FILE) document.getElementById('fileHint').hidden = false;
+  var STATUS = { ok: false, running: false };
+
+  function statusText(el, txt) {
+    var btn = document.getElementById('statusBtn');
+    btn.className = 'status';
+    document.getElementById('statusText').textContent = txt;
+    if (el) btn.classList.add(el);
+  }
+
+  function checkStatus() {
+    fetch(BASE + '/health', { method: 'GET', cache: 'no-store' })
+      .then(function (r) {
+        if (r.ok) { STATUS.ok = true; statusText('ok', '伺服器運作中 (port 3000)'); }
+        else throw new Error('bad');
+      })
+      .catch(function () {
+        STATUS.ok = false;
+        statusText('down', '伺服器未啟動 (請執行「啟動網站.bat」)');
+      });
+  }
+
+  function toggleStatus() {
+    if (STATUS.running) return;
+    STATUS.running = true;
+    statusText('', '檢查伺服器中…');
+    checkStatus();
+    setTimeout(function () { STATUS.running = false; }, 1200);
+  }
+
+  // 依 BASE 設定快捷連結
+  document.querySelectorAll('#quicklinks a.ql').forEach(function (a) {
+    a.href = BASE + a.getAttribute('data-href');
+  });
+
+  checkStatus();
+  setInterval(checkStatus, 8000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,33 @@
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-main">
+        <div class="footer-info">
+          <p class="footer-tagline">紙 、木與光影的藝術&nbsp;&nbsp;&nbsp;藝術和手工藝之間的分野</p>
+        </div>
+      </div>
+      <% if (brands && brands.length) { %>
+        <div class="footer-brands">
+          <% brands.forEach(function(b){ %>
+            <div class="footer-brand">
+              <p class="footer-brand-name"><%= b.name %></p>
+              <% if (b.logo) { %>
+                <img src="<%= b.logo.startsWith('/') ? b.logo : '/uploads/brands/' + b.logo %>" alt="<%= b.name %>" class="footer-brand-logo">
+              <% } else { %>
+                <span class="footer-brand-logo placeholder">LOGO</span>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+      <nav class="footer-nav">
+        <a href="/about">關於我們</a>
+        <a href="/returns">退換貨政策</a>
+        <a href="/policy">服務條款及隱私政策</a>
+      </nav>
+      <p class="footer-copy">Copyright © 2026 Zipangu 日盤古紙木藝創</p>
+    </div>
+  </footer>
+</body>
+</html>

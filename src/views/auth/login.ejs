@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+
+<div class="auth-box">
+  <h1><%= title %></h1>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+  <% if (typeof msg !== 'undefined' && msg) { %><div class="flash"><%= msg %></div><% } %>
+
+  <% if (googleReady || facebookReady) { %>
+    <div class="social-login">
+      <% if (googleReady) { %>
+        <a href="/auth/google" class="social-btn social-google">Google 帳號</a>
+      <% } %>
+      <% if (facebookReady) { %>
+        <a href="/auth/facebook" class="social-btn social-fb">Facebook 帳號</a>
+      <% } %>
+    </div>
+    <div class="or-divider"><span>或</span></div>
+  <% } %>
+
+  <form action="/login" method="post">
+    <input type="hidden" name="next" value="<%= next %>">
+    <label>Email</label>
+    <input type="email" name="email" required>
+    <label>密碼</label>
+    <input type="password" name="password" required>
+    <button type="submit" class="btn btn-primary btn-block">登入</button>
+  </form>
+  <p class="auth-tip" style="margin-top:12px"><a href="/forgot" style="color:var(--primary)">忘記密碼？</a></p>
+
+  <% if (typeof unverifiedEmail !== 'undefined' && unverifiedEmail) { %>
+    <div class="auth-tip" style="margin-top:12px">
+      尚未完成驗證？<br>
+      <form action="/verify/resend" method="post" style="display:inline">
+        <input type="hidden" name="email" value="<%= unverifiedEmail %>">
+        <button type="submit" class="btn-link" style="background:none;border:none;padding:0;color:var(--primary);cursor:pointer">重新發送驗證信</button>
+      </form>
+    </div>
+  <% } %>
+
+  <p class="auth-link">還沒有帳號？<a href="/register">立即註冊</a></p>
+  <p class="auth-tip">管理員請直接於此登入後前往後台</p>
+</div>
+
+<%- include('../partials/footer') %>

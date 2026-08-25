@@ -1,0 +1,178 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title">品牌管理</h1>
+<p class="page-sub">品牌會顯示在首頁頁尾（名稱＋LOGO）。商品在「新增／編輯商品」時可指定所屬品牌。設計師與品牌一同管理，會顯示在「關於我們」頁面。</p>
+
+<div class="file-add-box">
+  <button type="button" class="btn" onclick="document.getElementById('brandAddForm').classList.toggle('open'); this.textContent = this.textContent === '＋ 新增品牌' ? '− 收起' : '＋ 新增品牌';">＋ 新增品牌</button>
+  <div id="brandAddForm" class="file-add-form">
+    <form action="/admin/brands" method="post">
+      <div class="form-row">
+        <label>品牌名稱 *
+          <input type="text" name="name" required placeholder="例如：Zipangu 日盤古紙木藝創">
+        </label>
+      </div>
+      <button class="btn btn-primary">新增品牌</button>
+    </form>
+  </div>
+</div>
+
+<table class="table admin-table">
+  <thead>
+    <tr><th>LOGO</th><th>品牌名稱</th><th>商品數</th><th>操作</th></tr>
+  </thead>
+  <tbody>
+    <% brands.forEach(function(b){ %>
+      <tr>
+        <td>
+          <% if (b.logo) { %>
+            <img src="<%= b.logo.startsWith('/') ? b.logo : '/uploads/brands/' + b.logo %>" class="thumb brand-logo-thumb" alt="<%= b.name %>">
+          <% } else { %>
+            <span class="muted">尚未上傳 LOGO</span>
+          <% } %>
+        </td>
+        <td><b><%= b.name %></b></td>
+        <td><%= b.product_count %></td>
+        <td>
+          <form action="/admin/brands/<%= b.id %>/logo" method="post" enctype="multipart/form-data" class="inline-form">
+            <input type="file" name="brand_logo" accept="image/*" style="max-width:110px;">
+            <button class="btn btn-sm">上傳 LOGO</button>
+          </form>
+          <% if (b.product_count === 0) { %>
+            <form action="/admin/brands/<%= b.id %>/delete" method="post" class="inline-form" onsubmit="return confirm('確定刪除品牌「<%= b.name %>」？');">
+              <button class="btn btn-sm btn-danger">刪除</button>
+            </form>
+          <% } else { %>
+            <span class="muted" title="尚有商品使用此品牌，無法刪除">有商品使用中</span>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (brands.length === 0) { %>
+      <tr><td colspan="4" class="empty">尚未建立任何品牌。</td></tr>
+    <% } %>
+  </tbody>
+</table>
+
+<div class="box" style="margin-top:24px;">
+  <div class="topbar" style="align-items:center;">
+    <h2 style="margin:0;">設計師管理</h2>
+    <span class="muted">共 <%= designers.length %> 位（顯示於「關於我們」頁面，最多 8 位）</span>
+  </div>
+
+  <div class="file-add-box">
+    <button type="button" class="btn" onclick="document.getElementById('designerAddForm').classList.toggle('open'); this.textContent = this.textContent === '＋ 新增設計師' ? '− 收起' : '＋ 新增設計師';">＋ 新增設計師</button>
+    <div id="designerAddForm" class="file-add-form">
+      <form action="/admin/designers" method="post" enctype="multipart/form-data">
+        <div class="form-row">
+          <label>設計師名字 *
+            <input type="text" name="name" required placeholder="例如：黃愛">
+          </label>
+          <label>品牌
+            <select name="brand_id">
+              <option value="0">-- 未選擇品牌 --</option>
+              <% brands.forEach(function(b){ %>
+                <option value="<%= b.id %>"><%= b.name %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>設計項目
+            <input type="text" name="design_items" placeholder="例如：紙藝設計、燈箱設計">
+          </label>
+          <label>LINE 聯絡（網址或 ID）
+            <input type="text" name="line_url" placeholder="例如：https://line.me/ti/p/xxxx 或 LINE ID">
+          </label>
+          <label>Instagram（網址或帳號）
+            <input type="text" name="instagram_url" placeholder="例如：https://www.instagram.com/xxxx">
+          </label>
+          <label>設計師相片
+            <input type="file" name="image" accept="image/*">
+          </label>
+          <label>登入信箱（設計師自行填寫時用）
+            <input type="email" name="email" placeholder="例如：designer@example.com">
+          </label>
+        </div>
+        <button class="btn btn-primary">新增設計師</button>
+      </form>
+    </div>
+  </div>
+
+  <table class="table admin-table">
+    <thead>
+      <tr><th>相片</th><th>設計師名字</th><th>品牌</th><th>設計項目</th><th>LINE</th><th>Instagram</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      <% designers.forEach(function(d){ %>
+        <tr>
+          <td>
+            <% if (d.photo) { %>
+              <img src="/uploads/products/<%= d.photo %>" class="thumb" alt="<%= d.name %>">
+            <% } else { %>
+              <span class="muted">—</span>
+            <% } %>
+          </td>
+          <td><b><%= d.name %></b></td>
+          <td><%= d.brand_name || '<span class="muted">—</span>' %></td>
+          <td><%= d.design_items || '<span class="muted">—</span>' %></td>
+          <td>
+            <% if (d.line_url) { %>
+              <a href="<%= d.line_url.indexOf('http') === 0 ? d.line_url : 'https://line.me/ti/p/' + d.line_url %>" target="_blank" rel="noopener"><%= d.line_url %></a>
+            <% } else { %>
+              <span class="muted">—</span>
+            <% } %>
+          </td>
+          <td>
+            <% if (d.instagram_url) { %>
+              <a href="<%= d.instagram_url.indexOf('http') === 0 ? d.instagram_url : 'https://www.instagram.com/' + d.instagram_url %>" target="_blank" rel="noopener"><%= d.instagram_url %></a>
+            <% } else { %>
+              <span class="muted">—</span>
+            <% } %>
+          </td>
+          <td class="actions">
+            <form action="/admin/designers/<%= d.id %>/photo" method="post" enctype="multipart/form-data" class="inline-form">
+              <input type="file" name="image" accept="image/*" style="max-width:110px;">
+              <button class="btn btn-sm">更換相片</button>
+            </form>
+            <details class="inline-block">
+              <summary class="btn btn-sm" style="cursor:pointer; display:inline-block;">編輯資料</summary>
+              <form action="/admin/designers/<%= d.id %>/update" method="post" class="file-add-form" style="margin-top:10px; min-width:340px;">
+                <label>設計師名字 *
+                  <input type="text" name="name" value="<%= d.name %>" required>
+                </label>
+                <label>品牌
+                  <select name="brand_id">
+                    <option value="0">-- 未選擇品牌 --</option>
+                    <% brands.forEach(function(b){ %>
+                      <option value="<%= b.id %>" <%= Number(d.brand_id) === b.id ? 'selected' : '' %>><%= b.name %></option>
+                    <% }) %>
+                  </select>
+                </label>
+                <label>設計項目
+                  <input type="text" name="design_items" value="<%= d.design_items || '' %>">
+                </label>
+                <label>LINE 聯絡（網址或 ID）
+                  <input type="text" name="line_url" value="<%= d.line_url || '' %>" placeholder="例如：https://line.me/ti/p/xxxx">
+                </label>
+                <label>Instagram（網址或帳號）
+                  <input type="text" name="instagram_url" value="<%= d.instagram_url || '' %>" placeholder="例如：https://www.instagram.com/xxxx">
+                </label>
+                <label>登入信箱（設計師自行填寫時用）
+                  <input type="email" name="email" value="<%= d.email || '' %>" placeholder="例如：designer@example.com">
+                </label>
+                <button class="btn btn-primary btn-sm">儲存</button>
+              </form>
+            </details>
+            <form action="/admin/designers/<%= d.id %>/delete" method="post" class="inline-form" onsubmit="return confirm('確定刪除設計師「<%= d.name %>」？');">
+              <button class="btn btn-sm btn-danger">刪除</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (designers.length === 0) { %>
+        <tr><td colspan="7" class="empty">尚未建立任何設計師。</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../partials/admin_footer') %>

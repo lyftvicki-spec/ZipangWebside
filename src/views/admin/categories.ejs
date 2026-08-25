@@ -1,0 +1,177 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title">系列與分類管理</h1>
+
+<div class="box">
+  <h2>新增系列</h2>
+  <form method="post" action="/admin/categories/series" class="inline-form">
+    <input type="text" name="name" placeholder="例如：手作木藝系列" required style="flex:1; min-width:200px;">
+    <button type="submit" class="btn btn-primary">新增系列</button>
+  </form>
+</div>
+
+<% series.forEach(function(s, si){ %>
+  <div class="box">
+    <div class="topbar" style="align-items:flex-start;">
+      <h2 style="margin:0;"><%= s.series %></h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <form method="post" action="/admin/categories/series/rename" class="inline-form">
+          <input type="hidden" name="series" value="<%= s.series %>">
+          <input type="text" name="name" placeholder="新系列名稱" style="width:140px;">
+          <button type="submit" class="btn btn-sm">改名</button>
+        </form>
+        <form method="post" action="/admin/categories/series/delete" class="inline-form" onsubmit="return confirm('確定刪除整個系列「<%= s.series %>」？\n（底下有商品的系列無法刪除）');">
+          <input type="hidden" name="series" value="<%= s.series %>">
+          <button type="submit" class="btn btn-danger btn-sm">刪除系列</button>
+        </form>
+      </div>
+    </div>
+
+    <h3 style="margin:14px 0 8px; color:var(--muted); font-size:14px;">底下的子分類（拖曳 ⠿ 可上下排序）</h3>
+    <table class="table">
+      <thead><tr><th style="width:44px;">排序</th><th>圖片</th><th>子分類名稱</th><th>操作</th></tr></thead>
+      <tbody data-series="<%= s.series %>">
+        <tr>
+          <td colspan="4">
+            <form method="post" action="/admin/categories/sub" class="inline-form">
+              <input type="hidden" name="series" value="<%= s.series %>">
+              <input type="text" name="name" placeholder="新增子分類名稱" required style="flex:1; min-width:200px;">
+              <button type="submit" class="btn btn-primary btn-sm">新增子分類</button>
+            </form>
+          </td>
+        </tr>
+        <% s.children.forEach(function(c){ %>
+          <tr class="cat-row" data-id="<%= c.id %>">
+            <td>
+              <span class="drag-handle" draggable="true" title="拖曳排序" style="cursor:grab; font-size:20px; color:#999; user-select:none; display:inline-block; padding:4px 6px;">⠿</span>
+            </td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <% if (c.cat_image) { %>
+                  <img src="<%= c.cat_image %>" style="width:52px; height:52px; object-fit:cover; border-radius:6px;">
+                <% } else { %>
+                  <div style="width:52px; height:52px; background:#f0f0f0; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:11px;">無圖</div>
+                <% } %>
+                <form method="post" action="/admin/categories/sub/image" enctype="multipart/form-data" class="inline-form">
+                  <input type="hidden" name="id" value="<%= c.id %>">
+                  <input type="file" name="cat_image" accept="image/*" style="width:150px;">
+                  <button type="submit" class="btn btn-sm">上傳圖</button>
+                </form>
+              </div>
+            </td>
+            <td>
+              <form method="post" action="/admin/categories/sub/rename" class="inline-form">
+                <input type="hidden" name="id" value="<%= c.id %>">
+                <input type="text" name="name" value="<%= c.name %>" required>
+                <button type="submit" class="btn btn-sm">改名</button>
+              </form>
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <form method="post" action="/admin/categories/sub/move" class="inline-form">
+                  <input type="hidden" name="id" value="<%= c.id %>">
+                  <input type="hidden" name="dir" value="up">
+                  <button type="submit" class="btn btn-sm" title="上移">↑</button>
+                </form>
+                <form method="post" action="/admin/categories/sub/move" class="inline-form">
+                  <input type="hidden" name="id" value="<%= c.id %>">
+                  <input type="hidden" name="dir" value="down">
+                  <button type="submit" class="btn btn-sm" title="下移">↓</button>
+                </form>
+                <form method="post" action="/admin/categories/sub/delete" class="inline-form" onsubmit="return confirm('確定刪除子分類「<%= c.name %>」？');">
+                  <input type="hidden" name="id" value="<%= c.id %>">
+                  <button type="submit" class="btn btn-danger btn-sm">刪除</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% }) %>
+
+<script>
+document.addEventListener('submit', function (e) {
+  var form = e.target;
+  if (!form.matches('form[action="/admin/categories/sub/move"]')) return;
+  e.preventDefault();
+  var dir = new FormData(form).get('dir');
+  var row = form.closest('.cat-row');
+  var tbody = row ? row.parentNode : null;
+  if (!row || !tbody) return;
+  if (dir === 'up') {
+    var prev = row.previousElementSibling;
+    if (prev && prev.classList.contains('cat-row')) { tbody.insertBefore(row, prev); }
+  } else {
+    var next = row.nextElementSibling;
+    if (next && next.classList.contains('cat-row')) { next.insertAdjacentElement('afterend', row); }
+  }
+  row.scrollIntoView({ block: 'nearest' });
+  fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(function () {});
+});
+
+// ---- 拖拉排序子分類 ----
+document.querySelectorAll('tbody[data-series]').forEach(function (tbody) {
+  var dragRow = null;
+  var pointerId = null;
+
+  function rows() {
+    return Array.prototype.slice.call(tbody.querySelectorAll('.cat-row[data-id]:not(.dragging)'));
+  }
+
+  tbody.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    var handle = e.target.closest ? e.target.closest('.drag-handle') : null;
+    if (!handle) return;
+    var row = handle.closest('.cat-row');
+    if (!row) return;
+    e.preventDefault();
+    dragRow = row;
+    pointerId = e.pointerId;
+    row.setPointerCapture(pointerId);
+    row.classList.add('dragging');
+  });
+
+  tbody.addEventListener('pointermove', function (e) {
+    if (!dragRow || e.pointerId !== pointerId) return;
+    e.preventDefault();
+    var target = rows().find(function (r) {
+      var rp = r.getBoundingClientRect();
+      return e.clientY >= rp.top && e.clientY <= rp.bottom;
+    });
+    if (!target) return;
+    var tp = target.getBoundingClientRect();
+    var before = (e.clientY - tp.top) < tp.height / 2;
+    if (before) {
+      if (target !== dragRow.nextElementSibling) tbody.insertBefore(dragRow, target);
+    } else {
+      if (dragRow.nextElementSibling !== target) target.after(dragRow);
+    }
+  });
+
+  function endDrag(e) {
+    if (!dragRow || (e && e.pointerId !== pointerId)) return;
+    dragRow.classList.remove('dragging');
+    var row = dragRow;
+    dragRow = null;
+    pointerId = null;
+
+    var ids = rows().map(function (r) { return r.getAttribute('data-id'); });
+    var payload = new URLSearchParams();
+    payload.set('series', tbody.getAttribute('data-series'));
+    ids.forEach(function (id) { payload.append('newOrder', id); });
+    fetch('/admin/categories/sub/reorder', {
+      method: 'POST',
+      body: payload,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) { location.reload(); }
+    }).catch(function () { location.reload(); });
+  }
+
+  tbody.addEventListener('pointerup', endDrag);
+  tbody.addEventListener('pointercancel', function (e) { endDrag(e); });
+});
+</script>
+<%- include('../partials/admin_footer') %>

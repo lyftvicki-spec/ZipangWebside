@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+
+<div class="auth-box">
+  <h1>請驗證您的 Email</h1>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+  <p class="auth-tip" style="font-size:14px">驗證信已寄至：<strong><%= email %></strong></p>
+  <p class="auth-tip" style="font-size:13px">請至信箱點擊「完成驗證」連結以啟動您的帳號。</p>
+
+  <% if (devLink) { %>
+    <div class="dev-link-box">
+      <p>SMTP 尚未設定（開發模式），請直接點擊下方連結完成驗證：</p>
+      <a href="<%= devLink %>" class="btn btn-primary btn-block" style="margin-top:10px">完成驗證</a>
+      <p style="font-size:11px;word-break:break-all"><%= devLink %></p>
+    </div>
+  <% } %>
+
+  <form action="/verify/resend" method="post" class="resend-form">
+    <input type="hidden" name="email" value="<%= email %>">
+    <button type="submit" class="btn btn-outline btn-block">重新發送驗證信</button>
+  </form>
+  <p class="auth-link"><a href="/login">返回登入</a></p>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,174 @@
+<%- include('../partials/header') %>
+
+<h1 class="page-title">付款</h1>
+
+<div class="checkout">
+  <div class="checkout-summary">
+    <h3>訂單資訊</h3>
+    <table class="table">
+      <tbody>
+        <tr><td>訂單編號</td><td class="right"><b><%= orderNo %></b></td></tr>
+        <tr><td>應付金額</td><td class="right total shipping-total"><%= currencyCode === 'TWD' ? 'NT$ ' + amountLocal.toFixed(0) : new Intl.NumberFormat('zh-TW', { style: 'currency', currency: currencyCode }).format(amountLocal) %></td></tr>
+        <tr><td>幣別</td><td class="right"><%= currencyCode %></td></tr>
+      </tbody>
+    </table>
+    <p class="muted">付款將由 <b>Square</b> 安全處理（適用美國、日本及其他地區）。</p>
+  </div>
+
+  <div class="checkout-form">
+    <h3>付款方式</h3>
+
+    <% if (!squareConfigured) { %>
+      <p class="notice" style="background:#fff3e0; border-color:#e0a15c;">
+        ⚠️ Square 金流尚未設定完成（缺少 Application ID / Location ID / Access Token）。
+        請管理員在後台環境設定後再試。
+      </p>
+    <% } %>
+
+    <div id="wallet-buttons" class="wallet-buttons" <% if (!squareConfigured) { %>style="display:none;"<% } %>>
+      <div id="apple-pay-container" style="display:none;"></div>
+      <div id="google-pay-container" style="display:none;"></div>
+      <div class="or-divider" style="display:none;"><span>或使用信用卡</span></div>
+    </div>
+
+    <div id="card-container" <% if (!squareConfigured) { %>style="display:none;"<% } %>></div>
+    <div id="square-errors" style="color:#c62828; font-size:14px; margin-top:10px; min-height:20px;"></div>
+
+    <form action="#" method="post" id="squarePayForm" <% if (!squareConfigured) { %>style="display:none;"<% } %>>
+      <button type="submit" class="btn btn-primary btn-lg" id="squarePayBtn" <%= squareConfigured ? '' : 'disabled' %>>
+        確認付款
+      </button>
+      <a href="/cart" class="btn btn-outline btn-lg" style="margin-left:8px;">返回購物車</a>
+    </form>
+  </div>
+</div>
+
+<% if (squareConfigured) { %>
+<script src="<%= squareConfig.webPaymentsUrl %>/v2/paymentform"></script>
+<script>
+(function () {
+  var APPLICATION_ID = '<%= squareConfig.applicationId %>';
+  var LOCATION_ID = '<%= squareConfig.locationId %>';
+  var MODE = '<%= squareConfig.mode %>';
+  var ORDER_NO = '<%= orderNo %>';
+  var COUNTRY_CODE = '<%= countryCode %>';
+  var CURRENCY_CODE = '<%= currencyCode %>';
+  var payBtn = document.getElementById('squarePayBtn');
+  var errBox = document.getElementById('square-errors');
+  var card = null;
+  var applePay = null;
+  var googlePay = null;
+
+  function showError(msg) {
+    errBox.textContent = msg || '';
+  }
+
+  function resetBtn() {
+    payBtn.disabled = false;
+    payBtn.textContent = '確認付款';
+  }
+
+  // 送出付款（共用卡片 / Apple Pay / Google Pay 的 nonce）
+  async function submitNonce(nonce) {
+    showError('');
+    var body = new URLSearchParams();
+    body.set('orderNo', ORDER_NO);
+    body.set('source_id', nonce);
+    var resp = await fetch('/checkout/square/pay', { method: 'POST', body: body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    var data = await resp.json();
+    if (data.ok) {
+      location.href = '/checkout/return?order=' + encodeURIComponent(ORDER_NO);
+    } else {
+      showError(data.message || '付款失敗，請重試。');
+      return false;
+    }
+    return true;
+  }
+
+  async function init() {
+    if (typeof Square === 'undefined') { showError('Square 付款元件載入失敗，請重新整理頁面。'); return; }
+    try {
+      var payments = Square.payments(APPLICATION_ID, LOCATION_ID);
+
+      // 信用卡
+      card = await payments.card();
+      await card.attach('#card-container');
+      payBtn.disabled = false;
+
+      // Apple Pay（僅在支援的裝置/瀏覽器可用）
+      if (window.ApplePaySession && ApplePaySession.canMakePayments()) {
+        try {
+          applePay = await payments.applePay({
+            countryCode: COUNTRY_CODE,
+            currencyCode: CURRENCY_CODE,
+          });
+          var appleDiv = document.getElementById('apple-pay-container');
+          appleDiv.style.display = 'block';
+          await applePay.attach('#apple-pay-container');
+          appleDiv.querySelector('button, .apple-pay-button').addEventListener('click', async function (ev) {
+            ev.preventDefault();
+            appleDiv.style.pointerEvents = 'none';
+            try {
+              var r = await applePay.tokenize();
+              if (r.status !== 'OK') { showError(r.errors && r.errors[0] ? r.errors[0].message : 'Apple Pay 驗證失敗'); return; }
+              await submitNonce(r.token);
+            } finally {
+              appleDiv.style.pointerEvents = '';
+            }
+          });
+        } catch (e) {
+          // Apple Pay 初始化失敗（未設定 Merchant ID 等），隱藏
+          console.warn('Apple Pay 不可用：', e.message || e);
+        }
+      }
+
+      // Google Pay
+      try {
+        googlePay = await payments.googlePay({
+          environment: MODE === 'production' ? 'PRODUCTION' : 'TEST',
+          buttonType: 'pay',
+          buttonColor: 'black',
+        });
+        var gDiv = document.getElementById('google-pay-container');
+        gDiv.style.display = 'block';
+        await googlePay.attach('#google-pay-container');
+      } catch (e) {
+        console.warn('Google Pay 不可用：', e.message || e);
+      }
+
+      // 有任一錢包按鈕則顯示分隔線
+      var walletShown = document.getElementById('apple-pay-container').style.display === 'block' ||
+                        document.getElementById('google-pay-container').style.display === 'block';
+      document.querySelector('#wallet-buttons .or-divider').style.display = walletShown ? 'flex' : 'none';
+    } catch (e) {
+      showError('付款元件初始化失敗：' + (e && e.message ? e.message : '請稍後再試'));
+    }
+  }
+
+  document.getElementById('squarePayForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if (!card) { showError('付款元件尚未就緒，請稍候。'); return; }
+    showError('');
+    payBtn.disabled = true;
+    payBtn.textContent = '處理中…';
+    try {
+      var tokenResult = await card.tokenize();
+      if (tokenResult.status !== 'OK') {
+        showError(tokenResult.errors && tokenResult.errors.length ? tokenResult.errors[0].message : '卡片驗證失敗，請檢查卡號資訊。');
+        resetBtn();
+        return;
+      }
+      await submitNonce(tokenResult.token);
+      resetBtn();
+    } catch (e) {
+      showError('付款處理失敗：' + (e && e.message ? e.message : '請重試'));
+      resetBtn();
+    }
+  });
+
+  init();
+})();
+</script>
+<% } %>
+
+<%- include('../partials/footer') %>

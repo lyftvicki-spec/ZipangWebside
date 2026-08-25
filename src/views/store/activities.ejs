@@ -1,0 +1,117 @@
+<%- include('../partials/header') %>
+
+<section class="activities-hero">
+  <h1>活動專區</h1>
+  <p>展覽市集、工作坊、新品發表與會員專屬活動都在這裡。活動期間購買指定商品，憑優惠碼結帳即可享折扣。</p>
+</section>
+
+<section class="wheel-section">
+  <div class="wheel-card">
+    <div class="wheel-info">
+      <h2>🎡 轉盤遊戲</h2>
+      <p>會員專屬！點擊「開始轉動」即可抽獎一次，試試你的手氣。</p>
+      <ul class="prize-list">
+        <li>🎟 全站 9 折優惠碼</li>
+        <li>🎟 滿千免運券</li>
+        <li>🎟 全站 8 折優惠碼</li>
+        <li>🎁 隨貨附贈小禮物</li>
+        <li>🔁 再轉一次</li>
+        <li>🍀 謝謝參與，下次再來</li>
+      </ul>
+      <div class="wheel-result" id="wheelResult">轉動轉盤，看看你抽到什麼！</div>
+    </div>
+    <div class="wheel-arena">
+      <div class="wheel-pointer">▼</div>
+      <div class="wheel-wrap" id="wheelWrap">
+        <canvas id="wheelCanvas" width="320" height="320"></canvas>
+      </div>
+      <button type="button" class="btn btn-primary wheel-spin" id="wheelSpin">開始轉動</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var PRIZES = [
+    { label: '9折優惠碼', code: 'WHEEL9' },
+    { label: '滿千免運', code: 'FREESHIP' },
+    { label: '8折優惠碼', code: 'WHEEL8' },
+    { label: '小禮物', code: '隨貨附贈' },
+    { label: '再轉一次', code: 'REPLAY' },
+    { label: '謝謝參與', code: '' }
+  ];
+  var COLORS = ['#d9a26a', '#7a5c3e', '#e8cfa0', '#b98a5e', '#f2e0c6', '#a97d52'];
+  var canvas = document.getElementById('wheelCanvas');
+  var ctx = canvas.getContext('2d');
+  var wrap = document.getElementById('wheelWrap');
+  var result = document.getElementById('wheelResult');
+  var n = PRIZES.length;
+  var seg = 360 / n;
+  var r = canvas.width / 2 - 6;
+  var spinning = false;
+  var total = 0;
+
+  function draw() {
+    var cx = canvas.width / 2, cy = canvas.height / 2;
+    for (var i = 0; i < n; i++) {
+      var start = ((i * seg) - 90) * Math.PI / 180;
+      var end = (((i + 1) * seg) - 90 + 1.5) * Math.PI / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[i % COLORS.length];
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+    ctx.fillStyle = '#1c2733';
+    ctx.textAlign = 'center';
+    for (var j = 0; j < n; j++) {
+      var mid = ((j * seg + seg / 2) - 90) * Math.PI / 180;
+      ctx.save();
+      ctx.translate(cx + Math.cos(mid) * r * 0.68, cy + Math.sin(mid) * r * 0.68);
+      ctx.rotate(mid + Math.PI / 2);
+      ctx.fillText(PRIZES[j].label, 0, 0);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+    ctx.fillStyle = '#1c2733';
+    ctx.fill();
+    ctx.fillStyle = '#ffd69a';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('GO', cx, cy);
+  }
+
+  function spin() {
+    if (spinning) return;
+    spinning = true;
+    result.textContent = '轉動中…';
+    var extra = 1440 + Math.floor(Math.random() * 1800);
+    total += extra;
+    wrap.style.transition = 'transform 4.2s cubic-bezier(0.17, 0.89, 0.32, 1.3)';
+    wrap.style.transform = 'rotate(' + total + 'deg)';
+    setTimeout(function () {
+      spinning = false;
+      var rot = ((total % 360) + 360) % 360;
+      var idx = Math.floor(((360 - rot) % 360) / seg);
+      var p = PRIZES[idx];
+      result.textContent = '你抽中了：「' + p.label + '」' + (p.code ? '（' + p.code + '）' : '，歡迎下次再來挑戰！');
+    }, 4350);
+  }
+
+  draw();
+  document.getElementById('wheelSpin').addEventListener('click', spin);
+})();
+</script>
+
+<%- include('../partials/footer') %>

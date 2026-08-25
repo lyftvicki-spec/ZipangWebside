@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | 管理後台</title>
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <header class="admin-top">
+    <a href="/admin" class="admin-brand">管理後台</a>
+    <nav>
+      <a href="/admin">儀表板</a>
+      <a href="/admin/appearance">網站外觀</a>
+      <a href="/admin/activities">活動</a>
+      <a href="/admin/categories">系列與分類</a>
+      <a href="/admin/products">實體商品管理</a>
+      <a href="/admin/brands">品牌管理</a>
+      <% if (user.is_super_admin) { %>
+        <a href="/admin/files">電子檔</a>
+        <a href="/admin/orders">訂單管理</a>
+        <a href="/admin/shipping">物流設定</a>
+        <a href="/admin/payments">金流管理</a>
+        <a href="/admin/members">會員管理</a>
+        <a href="/admin/admins">管理員管理</a>
+      <% } %>
+    </nav>
+    <div class="admin-actions">
+      <a href="/" target="_blank">查看商店 →</a>
+      <a href="/logout">登出</a>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="admin-container"><div class="flash"><%= flash %></div></div>
+  <% } %>
+
+  <div class="admin-container">

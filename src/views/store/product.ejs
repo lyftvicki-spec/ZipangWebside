@@ -1,0 +1,273 @@
+<%- include('../partials/header') %>
+<% var isElecOnly = typeof elecOnly !== 'undefined' && elecOnly; %>
+<% var isElecPage = isElecOnly || product.is_digital; %>
+<% var isDlProduct = !product.is_digital && product.download_price > 0 && ['紙雕系列','雷雕系列','3D列印系列'].indexOf(category && category.series) !== -1; %>
+<% var isResinCustom = category && category.series === '環氧樹脂藝術系列' && (category.name || '').indexOf('客製') !== -1; %>
+
+<nav class="breadcrumb"><a href="/">首頁</a> › <a href="/category/<%= category.slug %>"><%= category.name %></a> › <b><%= product.title %></b></nav>
+
+<% if (user && user.is_admin) { %>
+  <div class="admin-quick">
+    <a href="/admin/products/<%= product.id %>/edit" class="btn btn-sm btn-outline">✏️ 編輯此商品</a>
+    <a href="/admin/products/new" class="btn btn-sm btn-outline">＋ 新增商品</a>
+  </div>
+<% } %>
+
+<div class="listing">
+  <div class="listing-gallery">
+    <% var gallery = []; try { gallery = JSON.parse(product.images || '[]'); } catch (e) {} %>
+    <% if (!gallery.length && product.image) gallery = [product.image]; %>
+    <% if (gallery.length) { %>
+      <div class="gallery <%= isElecPage ? 'elec-only' : '' %>">
+        <div class="gallery-frame"><img id="galleryMain" src="/uploads/products/<%= gallery[0] %>" alt="<%= product.title %>" class="gallery-main" data-zoom></div>
+        <% if (gallery.length > 1) { %>
+          <div class="gallery-thumbs">
+            <% gallery.forEach(function(f, i){ %>
+              <img src="/uploads/products/<%= f %>" alt="<%= product.title %> 第 <%= i+1 %> 張"
+                   class="gallery-thumb <%= i === 0 ? 'on' : '' %>" data-src="/uploads/products/<%= f %>">
+            <% }) %>
+          </div>
+        <% } %>
+        <div class="gallery-tip">點擊圖片可放大查看細節</div>
+      </div>
+    <% } else { %>
+      <div class="no-image">暫無圖片</div>
+    <% } %>
+  </div>
+
+  <div class="listing-panel">
+    <h1 class="listing-title"><%= product.title %></h1>
+
+    <div class="listing-seller">
+      <span class="listing-avatar">Z</span>
+      <div class="listing-seller-meta">
+        <a href="/" class="listing-shop-name">Zipangu 日盤古紙木藝創</a>
+        <div class="listing-shop-line">台灣設計・手工製作・紙雕燈飾專門</div>
+      </div>
+    </div>
+
+    <div class="listing-price">
+      <% if (isResinCustom) { %>
+        <span class="dl-price-num">估價・洽設計師</span>
+        <p class="muted" style="margin-top:8px;">此為客製商品，請與設計師溝通聯繫。</p>
+        <p style="margin:10px 0 0;"><a class="btn btn-primary" href="/designers" style="text-decoration:none;">聯繫設計師估價</a></p>
+      <% } else if (isElecPage) { %>
+        <span class="dl-price-num"><%= fmtPrice(product.download_price) %></span>
+        <span class="badge badge-digital">電子檔下載</span>
+      <% } else { %>
+        <%= fmtPrice(product.price) %>
+      <% } %>
+    </div>
+
+    <% if (!isResinCustom) { %>
+    <div class="listing-stock">
+      <% if (isElecPage) { %>
+        <span class="in-stock">✓ 數位下載商品，付款後立即取得</span>
+      <% } else if (product.stock <= 0) { %>
+        <span class="out-stock">此商品目前缺貨</span>
+      <% } else if (product.stock <= 5) { %>
+        <span class="urgency">⚡ 僅剩 <%= product.stock %> 件，快下單！</span>
+      <% } else { %>
+        <span class="in-stock">✓ 有現貨，可立即出貨</span>
+      <% } %>
+    </div>
+    <% } %>
+
+    <% if (!isElecPage && !isResinCustom) { %>
+    <form action="/cart/add" method="post" class="listing-buy">
+      <input type="hidden" name="id" value="<%= product.id %>">
+      <input type="hidden" name="type" value="physical">
+      <div class="qty-row">
+        <label for="qty">數量</label>
+        <select name="qty" id="qty" <%= (product.stock <= 0) ? 'disabled' : '' %>>
+          <% var maxQ = Math.min(10, product.stock || 1); for (var i = 1; i <= maxQ; i++){ %>
+            <option value="<%= i %>"><%= i %></option>
+          <% } %>
+        </select>
+      </div>
+      <% if (product.stock > 0) { %>
+        <% if (user) { %>
+          <button type="submit" class="btn-cart">加入購物車</button>
+        <% } else { %>
+          <a href="/login?next=<%= encodeURIComponent('/product/' + product.id) %>" class="btn-cart" style="display:inline-block; text-align:center; text-decoration:none;">登入後加入購物車</a>
+          <p class="muted" style="font-size:13px; margin-top:8px;">瀏覽商品不需登入，加入購物車前請先 <a href="/register">註冊</a> 或 <a href="/login?next=<%= encodeURIComponent('/product/' + product.id) %>">登入</a>。</p>
+        <% } %>
+      <% } else { %>
+        <button type="submit" class="btn-cart" disabled>缺貨</button>
+      <% } %>
+    </form>
+    <% } %>
+
+    <% if (isElecPage) { %>
+      <form action="/cart/add" method="post" class="listing-dl" id="download">
+        <input type="hidden" name="id" value="<%= product.id %>">
+        <input type="hidden" name="type" value="download">
+        <div class="dl-head">
+          <span class="badge badge-digital">電子檔下載</span>
+          <span class="dl-price-lg"><%= fmtPrice(product.download_price) %></span>
+          <span class="dl-note">PDF / SVG / DXF / PNG 設計檔</span>
+        </div>
+        <div class="dl-agree-box">
+          <p class="dl-warning"><b>⚠ 非實體商品：</b>本商品為電子設計檔（PDF / SVG / DXF / PNG），並非實體商品，僅供個人手工製作使用，不會寄送任何實體物品。</p>
+          <div class="dl-ip">
+            <b>版權聲明</b>：本電子檔之所有權、著作權及智慧財產權均屬 Zipangu 日盤古紙木藝創所有，僅供個人下載、收藏與手工製作使用；嚴禁轉售、分享、公開上傳或製作成品商業販售。詳情見<a href="/returns">版權與使用條款</a>。
+          </div>
+          <label class="dl-consent">
+            <input type="checkbox" name="agreed" value="1" id="dlAgree">
+            <span>我已閱讀並同意上述電子檔版權聲明與使用規範</span>
+          </label>
+        </div>
+        <% if (user) { %>
+          <button type="submit" class="btn-dl" id="dlSubmit">加入購物車（下載電子檔）</button>
+          <p class="dl-hint" id="dlHint" hidden>請先閱讀下方「智慧財產權與使用條款」，並勾選「我已閱讀並同意上述電子檔版權聲明與使用規範」後再加入購物車。</p>
+        <% } else { %>
+          <a href="/login?next=<%= encodeURIComponent('/product/' + product.id + '?elec=1') %>" class="btn-dl" style="display:inline-block; text-align:center; text-decoration:none;">登入後加入購物車（下載電子檔）</a>
+        <% } %>
+      </form>
+    <% } %>
+
+    <div class="listing-trust">
+      <span>🔒 安全付款（藍新 NewebPay／Square）</span>
+      <span>✋ 純手工製作</span>
+      <span>↩︎ 退貨保障</span>
+      <span>🚚 快速出貨</span>
+    </div>
+  </div>
+</div>
+
+<div class="listing-below">
+  <div class="info-card">
+    <h2 class="info-title">商品詳情</h2>
+    <table class="info-table">
+      <% if (product.sku) { %><tr><th>品號</th><td><%= product.sku %></td></tr><% } %>
+      <% if (product.material) { %><tr><th>材質</th><td><%= product.material %></td></tr><% } %>
+      <% if (product.spec) { %><tr><th>規格</th><td><%= product.spec %></td></tr><% } %>
+      <% if (product.dimensions) { %><tr><th>尺寸</th><td><%= product.dimensions %></td></tr><% } %>
+      <% if (!isElecPage && !isResinCustom) { %><tr><th>庫存量</th><td><%= product.stock %> 件</td></tr><% } %>
+      <% if (isElecPage) { %>
+        <tr><th>電子檔下載</th><td><%= fmtPrice(product.download_price) %></td></tr>
+      <% } else if (isResinCustom) { %>
+        <tr><th>價格</th><td>估價・洽設計師</td></tr>
+      <% } else { %>
+        <tr><th>價格</th><td><%= fmtPrice(product.price) %></td></tr>
+      <% } %>
+      <tr><th>產地</th><td>台灣</td></tr>
+    </table>
+  </div>
+
+  <div class="info-card">
+    <h2 class="info-title">商品說明</h2>
+    <div class="description-box"><p class="description"><%= product.description || '（尚無商品描述）' %></p></div>
+    <% if (isElecPage) { %>
+      <p class="notice">💾 購買此電子檔商品後，可於「會員中心 → 我的下載」下載電子檔。於3個月內有效期下載。</p>
+    <% } %>
+  </div>
+
+  <div class="info-card">
+    <h2 class="info-title">運送與退貨</h2>
+    <ol class="shipping-info">
+      <li>實體商品依結帳時選擇的運送方式寄出（郵局寄送 / 7-11 取貨 / 宅配 / 黑貓宅配等）。<br>本店商品為手工製作，若需退換貨請先與我們聯繫，詳細請見<a href="/returns">退換貨政策</a>。</li>
+      <li>數位創作內容之特殊性，數位商品可不適用七天鑑賞期（猶豫期），除檔案有誤或存在瑕疵之外，下單即代表已知悉本商品為數位創作內容，不再享有請求退、換貨之權利。</li>
+      <li>如商品屬於客製化商品，設計師亦可不提供取消訂單或退、換貨服務。</li>
+    </ol>
+  </div>
+
+  <% if (isElecPage) { %>
+    <div id="ip-terms">
+      <%- include('../partials/ip_notice') %>
+    </div>
+  <% } %>
+
+  <% if (related && related.length) { %>
+    <section class="related">
+      <h2 class="info-title">你可能也喜歡</h2>
+      <div class="related-grid">
+        <% related.forEach(function (r) { %>
+          <a class="related-card" href="/product/<%= r.id %>">
+            <div class="related-img"><% if (r.image) { %><img src="/uploads/products/<%= r.image %>" alt="<%= r.title %>"><% } %></div>
+            <div class="related-name"><%= r.title %></div>
+            <div class="related-price"><%= fmtPrice(r.price) %></div>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lightbox-close" id="lightboxClose" aria-label="關閉">✕</button>
+  <button class="lightbox-prev" id="lightboxPrev" aria-label="上一張">‹</button>
+  <img id="lightboxImg" src="" alt="">
+  <button class="lightbox-next" id="lightboxNext" aria-label="下一張">›</button>
+  <div class="lightbox-counter" id="lightboxCounter"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var main = document.getElementById('galleryMain');
+  var thumbs = Array.prototype.slice.call(document.querySelectorAll('.gallery-thumb'));
+  var srcs = [main.src];
+  thumbs.forEach(function (t) { srcs.push(t.getAttribute('data-src')); });
+
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lightboxImg');
+  var lbCounter = document.getElementById('lightboxCounter');
+  var idx = 0;
+
+  function openAt(i) {
+    idx = i;
+    lbImg.src = srcs[idx];
+    lbCounter.textContent = (idx + 1) + ' / ' + srcs.length;
+    lb.hidden = false;
+    document.body.classList.add('no-scroll');
+  }
+  function close() {
+    lb.hidden = true;
+    document.body.classList.remove('no-scroll');
+  }
+  function step(d) {
+    idx = (idx + d + srcs.length) % srcs.length;
+    lbImg.src = srcs[idx];
+    lbCounter.textContent = (idx + 1) + ' / ' + srcs.length;
+  }
+
+  if (main) main.addEventListener('click', function () { openAt(0); });
+  thumbs.forEach(function (t, i) {
+    t.addEventListener('click', function () {
+      main.src = t.getAttribute('data-src');
+      thumbs.forEach(function (x) { x.classList.remove('on'); });
+      t.classList.add('on');
+      openAt(i + 1);
+    });
+  });
+  document.getElementById('lightboxClose').addEventListener('click', close);
+  document.getElementById('lightboxPrev').addEventListener('click', function () { step(-1); });
+  document.getElementById('lightboxNext').addEventListener('click', function () { step(1); });
+  lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (lb.hidden) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+
+  var dlAgree = document.getElementById('dlAgree');
+  var dlSubmit = document.getElementById('dlSubmit');
+  var dlHint = document.getElementById('dlHint');
+  var ipTerms = document.getElementById('ip-terms');
+  if (dlAgree && dlSubmit) {
+    dlSubmit.addEventListener('click', function (e) {
+      if (dlAgree.checked) return;
+      e.preventDefault();
+      if (dlHint) dlHint.hidden = false;
+      if (ipTerms) {
+        ipTerms.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        ipTerms.classList.add('ip-flash');
+        setTimeout(function () { ipTerms.classList.remove('ip-flash'); }, 2200);
+      }
+    });
+  }
+});
+</script>
+
+<%- include('../partials/footer') %>

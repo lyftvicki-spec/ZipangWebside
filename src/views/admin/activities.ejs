@@ -1,0 +1,19 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title">活動管理</h1>
+
+<div class="box">
+  <h2>活動走馬燈</h2>
+  <form method="post" action="/admin/activities">
+    <div class="form-group">
+      <label>走馬燈文字（頁首搜尋框左側跑馬燈，每行一則）</label>
+      <textarea name="activity_notice" rows="4" placeholder="例如：✨ 新品紙雕氛圍燈已上架｜📅 7 月紙雕工作坊開放報名中"><%= activityNotice %></textarea>
+      <p class="muted">留空代表關閉跑馬燈。</p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">儲存走馬燈</button>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/admin_footer') %>

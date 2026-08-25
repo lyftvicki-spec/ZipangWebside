@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+
+<div class="auth-box">
+  <h1><%= ok ? '驗證成功' : '驗證失敗' %></h1>
+  <p class="auth-tip" style="font-size:14px"><%= message %></p>
+  <% if (ok) { %>
+    <a href="/login" class="btn btn-primary btn-block">前往登入</a>
+  <% } else { %>
+    <a href="/" class="btn btn-primary btn-block">返回首頁</a>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

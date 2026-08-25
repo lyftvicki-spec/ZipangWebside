@@ -1,0 +1,19 @@
+<section class="series-showcase">
+  <% categories.filter(function(s){ return s.series !== '活動'; }).forEach(function(s){ %>
+    <div class="series-showcase-block">
+      <h2><%= s.series %></h2>
+      <div class="series-showcase-grid">
+        <% s.children.forEach(function(c){ %>
+          <a href="/category/<%= c.slug %>" class="showcase-card">
+            <% if (c.image) { %>
+              <img src="<%= c.image %>" alt="<%= c.name %>" loading="lazy">
+            <% } else { %>
+              <div class="no-image">暫無圖片</div>
+            <% } %>
+            <span class="showcase-name"><%= c.name %></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+</section>

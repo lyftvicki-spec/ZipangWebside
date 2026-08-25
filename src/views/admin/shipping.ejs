@@ -1,0 +1,55 @@
+<%- include('../partials/admin_header') %>
+
+<div class="admin-toolbar">
+  <h1 class="page-title">物流設定</h1>
+</div>
+
+<section class="card">
+  <h3>配送方式</h3>
+  <table class="table admin-table">
+    <thead>
+      <tr><th>名稱</th><th>地區</th><th>運費</th><th>免運門檻</th><th>排序</th><th>啟用</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% var regions = [['tw','台灣'],['jp','日本'],['us','美國'],['hk','香港'],['kr','韓國'],['other','其他']]; %>
+      <% methods.forEach(function(m){ %>
+        <tr>
+          <form action="/admin/shipping/<%= m.id %>" method="post">
+            <td><input type="text" name="name" value="<%= m.name %>" required></td>
+            <td>
+              <select name="region">
+                <% regions.forEach(function(r){ %>
+                  <option value="<%= r[0] %>" <%= m.region === r[0] ? 'selected' : '' %>><%= r[1] %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td><input type="number" name="fee" step="1" min="0" value="<%= m.fee %>"></td>
+            <td><input type="number" name="free_threshold" step="1" min="0" value="<%= m.free_threshold %>"></td>
+            <td><input type="number" name="sort" step="1" value="<%= m.sort %>"></td>
+            <td><input type="checkbox" name="is_active" <%= m.is_active ? 'checked' : '' %>></td>
+            <td class="actions">
+              <button class="btn btn-sm btn-primary">儲存</button>
+              <button type="submit" formaction="/admin/shipping/<%= m.id %>/delete" class="btn btn-sm btn-danger" onclick="return confirm('確定刪除？')">刪除</button>
+            </td>
+          </form>
+        </tr>
+      <% }) %>
+      <% if (methods.length === 0) { %>
+        <tr><td colspan="7" class="empty">尚無配送方式。</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+
+  <h3>新增配送方式</h3>
+  <form action="/admin/shipping" method="post" class="inline-form">
+    <input type="text" name="name" placeholder="名稱（例如：郵局寄送）" required>
+    <input type="number" name="fee" step="1" min="0" placeholder="運費" value="0">
+    <input type="number" name="free_threshold" step="1" min="0" placeholder="免運門檻（0=不免運）" value="0">
+    <input type="number" name="sort" step="1" placeholder="排序" value="0">
+    <label><input type="checkbox" name="is_active" checked> 啟用</label>
+    <button class="btn btn-sm btn-primary">新增</button>
+  </form>
+  <p class="muted">說明：免運門檻設定為正數時，訂單金額達標即運費歸零；0 表示沒有免運。</p>
+</section>
+
+<%- include('../partials/admin_footer') %>

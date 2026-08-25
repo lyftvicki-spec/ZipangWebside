@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | Zipangu 日盤古紙木藝創</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    :root {
+      --bg: <%= typeof siteBg !== 'undefined' && siteBg ? siteBg : '#faf6f0' %>;
+      --hero-bg: <%= typeof heroBg !== 'undefined' && heroBg ? heroBg : '#141b24' %>;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="logo">
+        <span class="logo-main">Zipangu 日盤古紙木藝創</span>
+        <span class="logo-sub">手作品牌網站</span>
+      </a>
+      <nav class="main-nav">
+        <% categories.forEach(function(s){ %>
+          <div class="nav-item">
+            <a href="#"><%= s.series %></a>
+            <div class="dropdown">
+              <% s.children.forEach(function(c){ %>
+                <a href="/category/<%= c.slug %>"><%= c.name %></a>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+          <div class="nav-item">
+            <a href="/activities">活動</a>
+          </div>
+      </nav>
+      <div class="header-actions">
+        <% if (typeof activityNotice !== 'undefined' && activityNotice) { %>
+          <div class="marquee-inline" aria-label="活動公告">
+            <span class="mi-label">📢</span>
+            <div class="mi-viewport">
+              <div class="mi-track">
+                <% var miLines = String(activityNotice).split(/\r?\n/).filter(function(l){ return l.trim(); }).join('　｜　'); %>
+                <span class="mi-item"><%= miLines %></span>
+                <span class="mi-item" aria-hidden="true"><%= miLines %></span>
+              </div>
+            </div>
+          </div>
+        <% } %>
+        <form action="/search" method="get" class="search-form">
+          <input type="text" name="q" placeholder="搜尋商品…" value="<%= typeof keyword !== 'undefined' ? keyword : '' %>">
+          <button type="submit">搜尋</button>
+        </form>
+        <% if (user) { %>
+          <a href="/account" class="btn-link"><%= user.name || '' %></a>
+          <% if (user.is_admin) { %><a href="/admin" class="btn-link">管理後台</a><% } %>
+          <a href="/logout" class="btn-link">登出</a>
+        <% } else { %>
+          <a href="/login" class="btn-link">登入</a>
+          <a href="/register" class="btn-link btn-primary-sm">註冊</a>
+        <% } %>
+        <a href="/cart" class="btn-link cart-link">
+          <span class="cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2.5 3h2l2.4 12h10.2l2.4-9H6"/></svg></span>
+          購物車<span class="cart-badge"><%= cartCount %></span>
+        </a>
+        <div id="google_translate_element" class="translate-widget"></div>
+      </div>
+    </div>
+  </header>
+
+  <script type="text/javascript">
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'zh-TW',
+        includedLanguages: 'zh-TW,en,ja,ko,de,fr,es,it,pt,nl,ru',
+        layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+      }, 'google_translate_element');
+    }
+  </script>
+  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+  <% if (flash) { %>
+    <div class="container"><div class="flash"><%= flash %></div></div>
+  <% } %>
+
+  <main class="container">

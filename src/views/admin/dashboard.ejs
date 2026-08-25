@@ -1,0 +1,40 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title">管理儀表板</h1>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-num"><%= stats.products %></div><div class="stat-label">全部商品</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.activeProducts %></div><div class="stat-label">上架中</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.digitalProducts %></div><div class="stat-label">數位商品</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.lowStock %></div><div class="stat-label">庫存偏低(≤5)</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.members %></div><div class="stat-label">會員人數</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.orders %></div><div class="stat-label">訂單數</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.paidOrders %></div><div class="stat-label">已付款訂單</div></div>
+  <div class="stat-card"><div class="stat-num">NT$ <%= Number(stats.revenue).toFixed(0) %></div><div class="stat-label">總營收</div></div>
+</div>
+
+<div class="admin-row">
+  <section class="card">
+    <h3>最近訂單</h3>
+    <% if (recentOrders.length === 0) { %>
+      <p class="empty">尚無訂單。</p>
+    <% } else { %>
+      <table class="table">
+        <thead><tr><th>訂單編號</th><th>會員</th><th>金額</th><th>狀態</th><th>時間</th></tr></thead>
+        <tbody>
+          <% recentOrders.forEach(function(o){ %>
+            <tr>
+              <td><a href="/admin/orders/<%= o.id %>"><%= o.order_no %></a></td>
+              <td><%= o.user_name %></td>
+              <td>NT$ <%= o.total.toFixed(0) %></td>
+              <td><span class="status status-<%= o.status %>"><%= o.status %></span></td>
+              <td><%= o.created_at %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+</div>
+
+<%- include('../partials/admin_footer') %>

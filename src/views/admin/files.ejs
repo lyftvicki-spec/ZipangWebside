@@ -1,0 +1,177 @@
+<%- include('../partials/admin_header') %>
+
+<div class="admin-toolbar">
+  <h1 class="page-title">電子檔管理</h1>
+  <div class="toolbar-right">
+    <span class="product-count"><%= currentSeries %>提供電子檔商品 <b><%= total %></b> 件</span>
+  </div>
+</div>
+<p class="page-sub">依系列分頁各自管理，每個系列每頁顯示 10 件商品，區塊內可按住「≡」或整列上下拖曳調整商品順序（越上面越優先顯示於首頁）。每個商品可上傳多個檔案（如 PDF / SVG / DXF / PNG），顧客付款後將於下載頁一次看到全部檔案。</p>
+<p class="muted" style="margin-top:-6px">此處顯示的是該商品的封面圖，與「商品管理」連動相同；也可直接在下方「設定相片」上傳／更新封面。</p>
+
+<div class="series-tabs">
+  <% seriesList.forEach(function(s){ %>
+    <a class="series-tab <%= s === currentSeries ? 'on' : '' %>" href="/admin/files?series=<%= encodeURIComponent(s) %>&page=1"><%= s %></a>
+  <% }) %>
+</div>
+
+<div class="file-add-box">
+  <button type="button" class="btn" onclick="document.getElementById('fileAddForm').classList.toggle('open'); this.textContent = this.textContent === '＋ 新增下載電子檔商品' ? '− 收起' : '＋ 新增下載電子檔商品';">＋ 新增下載電子檔商品</button>
+  <div id="fileAddForm" class="file-add-form">
+    <% if (addable.length === 0) { %>
+      <p class="muted">目前沒有可新增的電子檔商品（所有上架商品皆已設定電子檔，或尚無上架商品）。</p>
+    <% } else { %>
+      <form action="/admin/files/add" method="post" enctype="multipart/form-data">
+        <div class="form-row">
+          <label>選擇商品
+            <select name="product_id" required>
+              <option value="">-- 請選擇商品 --</option>
+              <% addable.forEach(function(a){ %>
+                <option value="<%= a.id %>"><%= a.series %> / <%= a.title %>（NT$ <%= a.price %>）</option>
+              <% }) %>
+            </select>
+          </label>
+          <label>下載價格（NT$）
+            <input type="number" name="download_price" value="0" min="0" step="1" required>
+          </label>
+          <label>電子檔檔案（可多選：PDF / SVG / DXF / PNG）
+            <input type="file" name="files" multiple required>
+          </label>
+        </div>
+        <button class="btn btn-primary">上傳電子檔</button>
+        <p class="muted">按住 Ctrl（Mac：Cmd）可一次選取多個檔案。上傳完成會顯示「上傳完成」提示，即可繼續為下一個商品上傳。純數位商品請於「商品管理」建立並勾選「純數位商品」。</p>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="box">
+  <div class="topbar" style="align-items:center;">
+    <h2 style="margin:0;"><%= currentSeries %></h2>
+    <span class="muted">共 <%= total %> 件</span>
+  </div>
+  <table class="table admin-table">
+    <thead>
+      <tr><th>排序</th><th>圖片</th><th>商品</th><th>售價</th><th>下載價</th><th>電子檔</th><th>狀態</th><th>操作</th></tr>
+    </thead>
+    <tbody data-series="<%= currentSeries %>">
+      <% products.forEach(function(f, i){ %>
+        <tr class="p-row" data-id="<%= f.id %>" draggable="true">
+          <td>
+            <span class="drag-handle" draggable="true" title="按住此處拖曳調整順序">≡</span>
+          </td>
+          <td>
+            <% if (f.image) { %>
+              <img src="/uploads/products/<%= f.image %>" class="thumb">
+            <% } else { %>
+              <span class="muted">—</span>
+            <% } %>
+          </td>
+          <td><%= f.title %></td>
+          <td>NT$ <%= f.price %></td>
+          <td><% if (f.download_price > 0) { %>NT$ <%= f.download_price %><% } else { %><span class="muted">—</span><% } %></td>
+          <td>
+            <% var plist = (pfiles && pfiles[f.id]) || []; %>
+            <% if (plist.length === 0) { %>
+              <span class="muted">（無檔案）</span>
+            <% } else { %>
+              <ul class="file-name-list">
+                <% plist.forEach(function(pf){ %>
+                  <li><%= pf.file_name %></li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </td>
+          <td><%= f.is_active ? '<span class="badge badge-on">上架中</span>' : '<span class="badge badge-off">下架</span>' %></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-start;">
+              <form action="/admin/products/<%= f.id %>/totop" method="post" class="inline-form">
+                <button class="btn btn-sm btn-outline" title="移到第一頁最上方（首頁最前面）">置頂</button>
+              </form>
+              <form action="/admin/files/<%= f.id %>/photo" method="post" enctype="multipart/form-data" class="inline-form">
+                <input type="file" name="image" accept="image/*" style="max-width:110px;">
+                <button class="btn btn-sm" title="上傳／更新此商品的封面圖（與商品管理連動）">設定相片</button>
+              </form>
+              <form action="/admin/files/<%= f.id %>/upload" method="post" enctype="multipart/form-data" class="inline-form">
+                <input type="file" name="files" multiple>
+                <button class="btn btn-sm">更新檔案</button>
+              </form>
+              <form action="/admin/files/<%= f.id %>/delete" method="post" class="inline-form" onsubmit="return confirm('確定移除該商品的所有電子檔？');">
+                <button class="btn btn-sm btn-danger">移除</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (products.length === 0) { %>
+        <tr><td colspan="8" class="empty">此系列尚無電子檔商品。</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+  <% if (totalPages > 1) { %>
+    <div class="pagination">
+      <% if (page > 1) { %>
+        <a class="page-link" href="/admin/files?series=<%= encodeURIComponent(currentSeries) %>&page=<%= page - 1 %>">上一頁</a>
+      <% } %>
+      <% for (var pp = 1; pp <= totalPages; pp++) { %>
+        <a class="page-link <%= pp === page ? 'on' : '' %>" href="/admin/files?series=<%= encodeURIComponent(currentSeries) %>&page=<%= pp %>"><%= pp %></a>
+      <% } %>
+      <% if (page < totalPages) { %>
+        <a class="page-link" href="/admin/files?series=<%= encodeURIComponent(currentSeries) %>&page=<%= page + 1 %>">下一頁</a>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+<% if (products.length === 0) { %>
+  <div class="box"><p class="empty">此系列尚未有商品上傳電子檔。</p></div>
+<% } %>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var tables = Array.prototype.slice.call(document.querySelectorAll('.admin-table'));
+  tables.forEach(function (table) {
+    var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr.p-row'));
+    var dragId = null;
+    var dragTbody = null;
+    rows.forEach(function (row) {
+      row.addEventListener('dragstart', function (e) {
+        dragId = row.dataset.id;
+        dragTbody = row.closest('tbody');
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      row.addEventListener('dragend', function () {
+        dragId = null;
+        dragTbody = null;
+        row.classList.remove('dragging');
+        rows.forEach(function (r) { r.classList.remove('drag-over'); });
+      });
+      row.addEventListener('dragover', function (e) {
+        if (dragId && row.closest('tbody') === dragTbody && row.dataset.id !== dragId) {
+          e.preventDefault();
+          row.classList.add('drag-over');
+        }
+      });
+      row.addEventListener('dragleave', function () { row.classList.remove('drag-over'); });
+      row.addEventListener('drop', function (e) {
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        if (!dragId || !dragTbody || row.closest('tbody') !== dragTbody || dragId === row.dataset.id) return;
+        var series = dragTbody.getAttribute('data-series');
+        var all = Array.prototype.map.call(dragTbody.querySelectorAll('tr.p-row'), function (r) { return r.dataset.id; });
+        var from = all.indexOf(dragId);
+        var to = all.indexOf(row.dataset.id);
+        all.splice(from, 1);
+        all.splice(to, 0, dragId);
+        fetch('/admin/products/reorder-series', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ series: series, newOrder: all })
+        }).then(function (res) { if (res.ok) { window.location.reload(); } });
+      });
+    });
+  });
+});
+</script>
+
+<%- include('../partials/admin_footer') %>

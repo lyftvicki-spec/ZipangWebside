@@ -1,0 +1,36 @@
+<%- include('../partials/admin_header') %>
+
+<div class="admin-toolbar">
+  <h1 class="page-title">訂單管理</h1>
+  <div class="filter-bar">
+    <a href="/admin/orders" class="btn btn-sm <%= !status ? 'btn-primary' : 'btn-outline' %>">全部</a>
+    <a href="/admin/orders?status=pending" class="btn btn-sm <%= status === 'pending' ? 'btn-primary' : 'btn-outline' %>">待付款</a>
+    <a href="/admin/orders?status=paid" class="btn btn-sm <%= status === 'paid' ? 'btn-primary' : 'btn-outline' %>">已付款</a>
+    <a href="/admin/orders?status=failed" class="btn btn-sm <%= status === 'failed' ? 'btn-primary' : 'btn-outline' %>">失敗</a>
+    <a href="/admin/orders?status=cancelled" class="btn btn-sm <%= status === 'cancelled' ? 'btn-primary' : 'btn-outline' %>">取消</a>
+  </div>
+</div>
+
+<table class="table admin-table">
+  <thead>
+    <tr><th>訂單編號</th><th>會員</th><th>金額</th><th>狀態</th><th>付款時間</th><th>下單時間</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% orders.forEach(function(o){ %>
+      <tr>
+        <td><a href="/admin/orders/<%= o.id %>"><%= o.order_no %></a></td>
+        <td><%= o.user_name %></td>
+        <td>NT$ <%= o.total.toFixed(0) %></td>
+        <td><span class="status status-<%= o.status %>"><%= o.status %></span></td>
+        <td><%= o.payment_date || '—' %></td>
+        <td><%= o.created_at %></td>
+        <td><a href="/admin/orders/<%= o.id %>" class="btn btn-sm">查看</a></td>
+      </tr>
+    <% }) %>
+    <% if (orders.length === 0) { %>
+      <tr><td colspan="7" class="empty">尚無訂單。</td></tr>
+    <% } %>
+  </tbody>
+</table>
+
+<%- include('../partials/admin_footer') %>

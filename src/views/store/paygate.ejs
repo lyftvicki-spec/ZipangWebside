@@ -1,0 +1,20 @@
+<%- include('../partials/header') %>
+
+<div class="paygate">
+  <h1>準備前往藍新付款…</h1>
+  <p>訂單將由藍新 NewebPay 處理付款，若未自動跳轉請點下方按鈕。</p>
+  <form action="<%= form.url %>" method="post" id="nwpayForm">
+    <% Object.entries(form.params).forEach(function([k, v]){ %>
+      <input type="hidden" name="<%= k %>" value="<%= v %>">
+    <% }) %>
+    <button type="submit" class="btn btn-primary btn-lg">前往藍新付款</button>
+  </form>
+</div>
+<script>
+  window.onload = function () {
+    var f = document.getElementById('nwpayForm');
+    if (f) f.submit();
+  };
+</script>
+
+<%- include('../partials/footer') %>

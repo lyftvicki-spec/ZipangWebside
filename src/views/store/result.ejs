@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+
+<div class="result-box <%= success ? 'result-success' : 'result-pending' %>">
+  <% if (success) { %>
+    <h1>✓ 付款成功</h1>
+    <p>訂單 <b><%= order.order_no %></b> 已完成付款，金額 NT$ <%= order.total.toFixed(0) %>。</p>
+    <% if (downloads.length) { %>
+      <div class="dl-receipt">
+        <h3>📥 電子檔下載</h3>
+        <ul class="file-list">
+          <% downloads.forEach(function(d){ %>
+            <li>
+              <span>
+                <%= d.title %>
+                <% if (d.fileCount > 1) { %><span class="badge badge-digital"><%= d.fileCount %> 檔</span><% } %>
+              </span>
+              <% if (d.expired) { %>
+                <span class="dl-expired">已超過下載期限</span>
+              <% } else { %>
+                <a href="/account/download/<%= d.product_id %>" class="btn btn-sm btn-primary">下載</a>
+              <% } %>
+            </li>
+          <% }) %>
+        </ul>
+        <p class="dl-deadline">※ 下載期限：付款後 3 個月內有效。</p>
+      </div>
+    <% } %>
+    <a href="/account/orders" class="btn btn-primary">查看我的訂單</a>
+  <% } else { %>
+    <h1>付款處理中</h1>
+    <p>訂單 <b><%= order.order_no %></b> 目前狀態為「<%= order.status %>」。</p>
+    <p>藍新完成付款確認後，數位商品會自動開放下載。</p>
+    <a href="/account/orders" class="btn btn-primary">查看我的訂單</a>
+  <% } %>
+  <a href="/" class="btn btn-outline">返回首頁</a>
+</div>
+
+<%- include('../partials/footer') %>

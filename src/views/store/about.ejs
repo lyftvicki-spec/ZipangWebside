@@ -1,0 +1,47 @@
+<%- include('../partials/header') %>
+
+<div class="static-page">
+  <h1>關於我們</h1>
+  <p>Zipangu Design Studio 是一家位於台灣的藝術設計工作室。憑藉專注對紙、木雕藝術創意的熱情和優秀的藝術設計，為您提供優秀的設計產品。以才華橫溢的設計和藝術素質致力於將您的願景變為現實，打造視覺上令人驚嘆且具有影響力的設計，將藝術品留下保值的印象。</p>
+
+  <p>我們的設計作品由：日盤古品牌的紙藝設計師－黃愛、沐享品牌的雷雕設計師－蔡臣彥，是在紙藝和雷雕業界裡出類拔萃的兩位設計師，設計與打造專屬您的「蘇活風範、貴族個人品味」的紙木創意藝品。</p>
+
+  <p>無論您需要紀念日贈禮、婚禮邀請函、影燈箱設計、節日紙藝設計作品或是雷射木藝作品、公司門面形象設計、學校工藝教學、手工藝 DIY 材料包……等，我們都可以提高您的個人品牌、公司形象外，更能將作品轉變成藝術收藏品的價值，及提升學術教學的創作力與素質。</p>
+
+  <p>Zipangu Design Studio 除了能夠創造出有意義的藝術作品，更是藝術與手工藝的分歧。</p>
+
+  <p class="static-contact">聯絡我們：<a href="mailto:vickihoho@gmail.com">vickihoho@gmail.com</a></p>
+</div>
+
+<% if (designers && designers.length) { %>
+<section class="designer-section">
+  <h2>設計師與品牌介紹</h2>
+  <div class="designer-grid">
+    <% designers.forEach(function(d){ %>
+      <div class="designer-card">
+        <div class="designer-photo">
+          <% if (d.photo) { %>
+            <img src="/uploads/products/<%= d.photo %>" alt="<%= d.name %>">
+          <% } else { %>
+            <span class="designer-avatar"><%= d.name.charAt(0) %></span>
+          <% } %>
+        </div>
+        <div class="designer-info">
+          <div class="designer-name"><%= d.name %></div>
+          <% if (d.design_items) { %><div class="designer-items"><%= d.design_items %></div><% } %>
+          <% if (d.brand_name) { %>
+            <div class="designer-brand">
+              <% if (d.brand_logo) { %>
+                <img src="<%= d.brand_logo.startsWith('/') ? d.brand_logo : '/uploads/brands/' + d.brand_logo %>" alt="<%= d.brand_name %>" class="designer-brand-logo">
+              <% } %>
+              <span><%= d.brand_name %></span>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<%- include('../partials/footer') %>

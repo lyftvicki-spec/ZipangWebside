@@ -1,0 +1,43 @@
+<%- include('../partials/admin_header') %>
+
+<nav class="breadcrumb"><a href="/admin/orders">訂單管理</a> › <b><%= order.order_no %></b></nav>
+
+<div class="admin-row">
+  <section class="card">
+    <h3>訂單 <%= order.order_no %></h3>
+    <p>會員：<%= order.name %>（<%= order.email %>）</p>
+    <p>狀態：<span class="status status-<%= order.status %>"><%= order.status %></span></p>
+    <p>下單時間：<%= order.created_at %></p>
+    <p>付款時間：<%= order.payment_date || '—' %></p>
+    <p>金流交易編號：<%= order.payment_trade_no || '—' %></p>
+    <p>配送方式：<%= order.shipping_method || '—' %><% if (order.shipping_fee > 0) { %>（運費 NT$ <%= order.shipping_fee.toFixed(0) %>）<% } %></p>
+    <p>備註：<%= order.remark || '—' %></p>
+    <h4>商品明細</h4>
+    <table class="table">
+      <thead><tr><th>商品</th><th>單價</th><th>數量</th><th>小計</th></tr></thead>
+      <tbody>
+        <% items.forEach(function(it){ %>
+          <tr>
+            <td><%= it.title %></td>
+            <td>NT$ <%= it.price %></td>
+            <td><%= it.qty %></td>
+            <td>NT$ <%= (it.price * it.qty).toFixed(0) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot><tr><td colspan="3" class="right">合計</td><td class="total">NT$ <%= order.total.toFixed(0) %></td></tr></tfoot>
+    </table>
+
+    <h4>更新狀態</h4>
+    <form action="/admin/orders/<%= order.id %>/status" method="post" class="inline-form">
+      <select name="status">
+        <% ['pending','paid','failed','cancelled'].forEach(function(s){ %>
+          <option value="<%= s %>" <%= order.status === s ? 'selected' : '' %>><%= s %></option>
+        <% }) %>
+      </select>
+      <button class="btn btn-sm btn-primary">更新</button>
+    </form>
+  </section>
+</div>
+
+<%- include('../partials/admin_footer') %>

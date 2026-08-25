@@ -1,0 +1,199 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title">網站外觀設定</h1>
+
+<div class="box">
+  <h2>背景顏色</h2>
+  <form method="post" action="/admin/appearance">
+    <div class="form-row">
+      <div class="form-group">
+        <label>整個網站背景色</label>
+        <input type="color" name="site_bg" value="<%= siteBg %>" style="height:44px; padding:4px;">
+        <p class="muted">所有頁面的背景顏色（目前：<b><%= siteBg %></b>）</p>
+      </div>
+      <div class="form-group">
+        <label>首頁輪播區背景色</label>
+        <input type="color" name="hero_bg" value="<%= heroBg %>" style="height:44px; padding:4px;">
+        <p class="muted">首頁上方大圖輪播區的背景（目前：<b><%= heroBg %></b>）</p>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">儲存背景色</button>
+    </div>
+  </form>
+</div>
+
+<div class="box">
+  <h2>首頁輪播圖（Hero Slides）</h2>
+  <form method="post" action="/admin/appearance/slides/upload" enctype="multipart/form-data" class="file-add-box">
+    <div class="form-group">
+      <label>上傳輪播圖（可多選，支援 JPG / PNG / WebP / GIF）</label>
+      <input type="file" name="slides" multiple accept="image/*">
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">上傳輪播圖</button>
+    </div>
+  </form>
+  <p class="muted" style="margin-top:12px">拖曳表格列可調整輪播圖顯示次序（最上方的列會最先顯示）。刪除後即時生效。</p>
+
+  <% if (slides.length === 0) { %>
+    <p class="empty">目前沒有輪播圖，首頁會自動改用「紙雕系列」商品圖。</p>
+  <% } else { %>
+    <table class="table">
+      <thead><tr><th>次序</th><th>預覽</th><th>檔名</th><th>大小</th><th>操作</th></tr></thead>
+      <tbody>
+        <% slides.forEach(function(s){ %>
+          <tr data-name="<%= s.name %>" draggable="true">
+            <td class="drag-handle">☰</td>
+            <td><img src="/uploads/slides/<%= s.name %>" style="width:90px; height:52px; object-fit:cover; border-radius:6px;"></td>
+            <td><code><%= s.name %></code></td>
+            <td><%= (s.size / 1024 / 1024).toFixed(1) %> MB</td>
+            <td>
+              <form method="post" action="/admin/appearance/slides/delete" class="inline-form" onsubmit="return confirm('確定刪除這張輪播圖？');">
+                <input type="hidden" name="name" value="<%= s.name %>">
+                <button type="submit" class="btn btn-danger btn-sm">刪除</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</div>
+
+<div class="box">
+  <div class="topbar" style="align-items:center;">
+    <h2 style="margin:0;">最新上架管理</h2>
+    <span class="muted">上架中商品 <b><%= total %></b> 件，首頁「最新上架」只顯示最前面 <b>8</b> 件</span>
+  </div>
+  <p class="muted">拖曳卡片可調整最新上架優先順序（越上面越優先顯示於首頁）。每頁顯示 10 件，重新整理後即套用。</p>
+
+  <div class="featured-manage-grid">
+    <% featured.forEach(function(f){ %>
+      <div class="featured-product-card" data-id="<%= f.product_id %>" draggable="true">
+        <div class="fp-thumb">
+          <% if (f.image) { %>
+            <img src="/uploads/products/<%= f.image %>" alt="<%= f.title %>">
+          <% } else { %>
+            <span class="muted">—</span>
+          <% } %>
+        </div>
+        <div class="fp-meta">
+          <span class="fp-drag">☰</span>
+          <div class="fp-title"><%= f.title %></div>
+          <div class="fp-sub"><%= f.series %><% if (f.category_name && f.category_name !== f.series) { %> - <%= f.category_name %><% } %> · NT$ <%= f.price %></div>
+          <a href="/admin/products/<%= f.product_id %>/edit" class="btn btn-sm btn-outline">編輯</a>
+          <form action="/admin/products/<%= f.product_id %>/totop" method="post" class="inline-form">
+            <input type="hidden" name="from" value="appearance">
+            <button class="btn btn-sm btn-outline" title="移到第一頁最上方（首頁最新上架第一位）">置頂</button>
+          </form>
+        </div>
+      </div>
+    <% }) %>
+    <% if (featured.length === 0) { %>
+      <p class="empty">目前沒有上架中的商品。</p>
+    <% } %>
+  </div>
+
+  <% if (pageCount > 1) { %>
+    <div class="pagination">
+      <% if (currentPage > 1) { %>
+        <a class="btn btn-sm" href="/admin/appearance?page=<%= currentPage - 1 %>">‹ 上一頁</a>
+      <% } %>
+      <% for (var i = 1; i <= pageCount; i++) { %>
+        <% if (i === currentPage) { %>
+          <span class="btn btn-sm btn-primary page-current"><%= i %></span>
+        <% } else { %>
+          <a class="btn btn-sm" href="/admin/appearance?page=<%= i %>"><%= i %></a>
+        <% } %>
+      <% } %>
+      <% if (currentPage < pageCount) { %>
+        <a class="btn btn-sm" href="/admin/appearance?page=<%= currentPage + 1 %>">下一頁 ›</a>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var featuredCards = Array.prototype.slice.call(document.querySelectorAll('.featured-manage-grid .featured-product-card'));
+  var dragFeaturedId = null;
+  featuredCards.forEach(function (card) {
+    card.addEventListener('dragstart', function (e) {
+      dragFeaturedId = card.dataset.id;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', function () {
+      dragFeaturedId = null;
+      featuredCards.forEach(function (c) { c.classList.remove('drag-over'); });
+    });
+    card.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      card.classList.add('drag-over');
+    });
+    card.addEventListener('dragleave', function () { card.classList.remove('drag-over'); });
+    card.addEventListener('drop', function (e) {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if (!dragFeaturedId || dragFeaturedId === card.dataset.id) return;
+      var all = Array.prototype.map.call(document.querySelectorAll('.featured-manage-grid .featured-product-card'), function (c) { return c.dataset.id; });
+      var from = all.indexOf(dragFeaturedId);
+      var to = all.indexOf(card.dataset.id);
+      all.splice(from, 1);
+      all.splice(to, 0, dragFeaturedId);
+      fetch('/admin/products/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draggedId: parseInt(dragFeaturedId, 10), newOrder: all.map(Number), page: <%= currentPage %> })
+      }).then(function (res) {
+        if (res.ok) { window.location.reload(); }
+      });
+    });
+  });
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.table tbody tr[data-name]'));
+  var dragName = null;
+  rows.forEach(function (row) {
+    row.addEventListener('dragstart', function (e) {
+      dragName = row.dataset.name;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    row.addEventListener('dragend', function () {
+      row.classList.remove('dragging');
+      rows.forEach(function (r) { r.classList.remove('drag-over'); });
+    });
+    row.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', function () {
+      row.classList.remove('drag-over');
+    });
+    row.addEventListener('drop', function (e) {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      if (!dragName || dragName === row.dataset.name) return;
+      var all = Array.prototype.map.call(document.querySelectorAll('.table tbody tr[data-name]'), function (r) { return r.dataset.name; });
+      var from = all.indexOf(dragName);
+      var to = all.indexOf(row.dataset.name);
+      all.splice(from, 1);
+      all.splice(to, 0, dragName);
+      fetch('/admin/appearance/slides/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: all })
+      }).then(function (res) {
+        if (res.ok) { window.location.reload(); }
+      });
+    });
+  });
+});
+</script>
+
+<%- include('../partials/admin_footer') %>

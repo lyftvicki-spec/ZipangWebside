@@ -1,0 +1,59 @@
+<%- include('../partials/admin_header') %>
+
+<h1 class="page-title">會員管理</h1>
+<p class="page-sub">篩檢重複的會員信箱／電話，避免同一個人以多個帳號註冊。管理員帳號（愛婕、Vicki 等）不列入檢查。</p>
+
+<div class="admin-toolbar">
+  <div class="series-tabs">
+    <a class="series-tab <%= filter === 'all' ? 'on' : '' %>" href="/admin/members?filter=all">全部（<%= members.length %>）</a>
+    <a class="series-tab <%= filter === 'dup_email' ? 'on' : '' %>" href="/admin/members?filter=dup_email">重複信箱</a>
+    <a class="series-tab <%= filter === 'dup_phone' ? 'on' : '' %>" href="/admin/members?filter=dup_phone">重複電話</a>
+  </div>
+  <% if (dupCount > 0) { %>
+    <span class="product-count" style="color:#c62828;">⚠️ 發現 <b><%= dupCount %></b> 位會員有重複信箱／電話</span>
+  <% } else { %>
+    <span class="product-count">✓ 目前無重複信箱／電話（排除管理員）</span>
+  <% } %>
+</div>
+
+<table class="table admin-table">
+  <thead>
+    <tr><th>ID</th><th>姓名</th><th>Email</th><th>電話</th><th>重複</th><th>訂單數</th><th>消費金額</th><th>狀態</th><th>註冊時間</th><th>操作</th></tr>
+  </thead>
+  <tbody>
+    <% members.forEach(function(m){ %>
+      <tr class="<%= (m.dup_email || m.dup_phone) ? 'row-warn' : '' %>">
+        <td><%= m.id %></td>
+        <td><%= m.name %></td>
+        <td><%= m.email %></td>
+        <td><%= m.phone || '—' %></td>
+        <td>
+          <% if (m.dup_email) { %><span class="badge badge-off">重複信箱</span><% } %>
+          <% if (m.dup_phone) { %><span class="badge badge-off">重複電話</span><% } %>
+          <% if (!m.dup_email && !m.dup_phone) { %><span class="muted">—</span><% } %>
+        </td>
+        <td><%= m.order_count %></td>
+        <td>NT$ <%= Number(m.total_spent).toFixed(0) %></td>
+        <td><%= m.status === 'active' ? '<span class="badge badge-on">正常</span>' : '<span class="badge badge-off">已停用</span>' %></td>
+        <td><%= m.created_at %></td>
+        <td>
+          <form action="/admin/members/<%= m.id %>/toggle" method="post" onsubmit="return confirm('確定<%= m.status === 'active' ? '停用' : '啟用' %>此會員？');">
+            <button class="btn btn-sm <%= m.status === 'active' ? 'btn-danger' : 'btn-primary' %>">
+              <%= m.status === 'active' ? '停用' : '啟用' %>
+            </button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (members.length === 0) { %>
+      <tr><td colspan="10" class="empty">尚無會員。</td></tr>
+    <% } %>
+  </tbody>
+</table>
+
+<style>
+.row-warn { background: #fff4f0 !important; }
+.row-warn:hover { background: #ffe9e0 !important; }
+</style>
+
+<%- include('../partials/admin_footer') %>

@@ -1,0 +1,92 @@
+<%- include('../partials/header') %>
+
+<h1 class="page-title">結帳</h1>
+
+<div class="checkout">
+  <div class="checkout-summary">
+    <h3>訂單明細</h3>
+    <table class="table">
+      <thead><tr><th>商品</th><th>數量</th><th>小計</th></tr></thead>
+      <tbody>
+        <% cart.forEach(function(item){ %>
+          <tr>
+            <td><%= item.title %></td>
+            <td><%= item.qty %></td>
+            <td><%= fmtPrice(item.price * item.qty) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2" class="right">商品金額</td><td><%= fmtPrice(subtotal) %></td></tr>
+        <tr><td colspan="2" class="right">運費</td><td class="shipping-fee">—</td></tr>
+        <tr><td colspan="2" class="right">應付金額</td><td class="total shipping-total"><%= fmtPrice(subtotal) %></td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="checkout-form">
+    <h3>配送方式</h3>
+    <form action="/checkout" method="post" id="checkoutForm">
+    <% if (freeShipping) { %>
+      <p class="notice">🎉 訂單金額已達免運門檻，運費 <%= fmtPrice(0) %>！</p>
+    <% } %>
+    <div class="ship-options">
+      <% groups.forEach(function(g, gi){ %>
+        <div class="ship-group">
+          <div class="ship-group-title"><%= g.label %></div>
+          <% g.items.forEach(function(m, mi){ %>
+            <label class="ship-option">
+              <input type="radio" name="shipping_method" value="<%= m.id %>" data-fee="<%= m.effectiveFee %>" <%= (gi === 0 && mi === 0) ? 'checked' : '' %>>
+              <span class="ship-name"><%= m.name %></span>
+              <span class="ship-fee"><%= m.effectiveFee === 0 ? '免運' : fmtPrice(m.effectiveFee) %></span>
+            </label>
+          <% }) %>
+        </div>
+      <% }) %>
+      <% if (groups.length === 0) { %>
+        <p class="empty">目前未提供配送方式，請洽賣家。</p>
+      <% } %>
+    </div>
+
+    <h3>確認結帳</h3>
+      <label>備註（選填）</label>
+      <textarea name="remark" rows="3" placeholder="例如：客製需求、寄送備註…"></textarea>
+      <% if (paymentProvider === 'newebpay') { %>
+        <p class="notice">🔒 付款將導向「藍新 NewebPay」第三方支付，支援信用卡 / ATM / 超商代碼（台灣）。</p>
+      <% } else { %>
+        <p class="notice">💳 付款將使用「Square」安全信用卡支付（美國、日本及其他地區），於付款頁直接輸入卡號。</p>
+        <% if (!squareConfigured) { %>
+          <p class="notice" style="background:#fff3e0; border-color:#e0a15c;">⚠️ Square 金流尚未設定完成，暫無法完成付款，請先聯繫賣家。</p>
+        <% } %>
+      <% } %>
+      <button type="submit" class="btn btn-primary btn-lg" <%= (paymentProvider === 'square' && !squareConfigured) ? 'disabled' : '' %>>確認送出並付款</button>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var subtotal = <%= subtotal.toFixed(0) %>;
+  var FX = <%= fxFactor %>;
+  var CURRENCY = '<%= currency %>';
+  var radios = document.querySelectorAll('.ship-option input[name="shipping_method"]');
+  var feeCell = document.querySelector('.shipping-fee');
+  var totalCell = document.querySelector('.shipping-total');
+  function fmt(n) {
+    if (CURRENCY === 'TWD') return 'NT$ ' + n.toFixed(0);
+    return new Intl.NumberFormat('zh-TW', { style: 'currency', currency: CURRENCY }).format(n * FX);
+  }
+  function update() {
+    var fee = 0;
+    radios.forEach(function (r) {
+      if (r.checked) fee = parseInt(r.getAttribute('data-fee'), 10) || 0;
+    });
+    feeCell.textContent = fee === 0 ? '免運' : fmt(fee);
+    totalCell.textContent = fmt(subtotal + fee);
+  }
+  radios.forEach(function (r) { r.addEventListener('change', update); });
+  update();
+});
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,9 @@
+node_modules/
+.env
+data/store.db*
+data/*.log
+data/server.pid
+uploads/products/*
+uploads/files/*
+!uploads/products/.gitkeep
+!uploads/files/.gitkeep

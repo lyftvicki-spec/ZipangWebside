@@ -1,0 +1,151 @@
+<%- include('../partials/header') %>
+
+<% if (slides.length > 0) { %>
+  <section class="hero-carousel" id="heroCarousel">
+    <% slides.forEach(function(s, i){ %>
+      <div class="hero-slide <%= i === 0 ? 'active' : '' %>">
+        <img class="hero-backdrop" src="<%= s.src %>" alt="" aria-hidden="true" loading="eager">
+        <img class="hero-img" src="<%= s.src %>" alt="<%= s.title || '' %>">
+        <% if (s.link) { %>
+          <a class="hero-slide-link" href="<%= s.link %>" aria-label="前往 <%= s.title %>"></a>
+        <% } %>
+        <% if (s.title) { %>
+          <div class="hero-slide-caption">
+            <% if (s.sub_name) { %><span class="hero-tag"><%= s.sub_name %></span><% } %>
+            <h3><%= s.title %></h3>
+            <% if (s.price) { %><span class="hero-price"><%= fmtPrice(s.price) %></span><% } %>
+          </div>
+        <% } %>
+      </div>
+    <% }) %>
+
+    <div class="hero-brand">
+      <h1>手作藝術・訂製你的生活</h1>
+    </div>
+
+    <button class="hero-arrow prev" type="button" aria-label="上一張">‹</button>
+    <button class="hero-arrow next" type="button" aria-label="下一張">›</button>
+    <div class="hero-dots">
+      <% slides.forEach(function(s, i){ %>
+        <button type="button" class="hero-dot <%= i === 0 ? 'on' : '' %>" data-index="<%= i %>" aria-label="第 <%= i+1 %> 張"></button>
+      <% }) %>
+    </div>
+  </section>
+<% } else { %>
+  <section class="hero">
+    <h1>手作藝術・訂製你的生活</h1>
+    <p>紙雕燈飾、3D列印客製、雷雕工藝、環氧樹脂創作、設計稿下載</p>
+    <div class="hero-actions">
+      <a href="#series" class="btn btn-primary">瀏覽五大系列</a>
+      <a href="/register" class="btn btn-outline">註冊會員</a>
+    </div>
+  </section>
+<% } %>
+
+<section class="featured">
+  <h2>最新上架</h2>
+  <% if (featured.length === 0) { %>
+    <p class="empty">尚無商品，請至<a href="/admin">管理後台</a>上架。</p>
+  <% } else { %>
+    <div class="product-grid">
+      <% featured.forEach(function(p){ %>
+        <% var isCustom = (p.category_name || '').indexOf('客製') !== -1; %>
+        <% var isResinCustom = p.series_name === '環氧樹脂藝術系列' && isCustom; %>
+        <% var hasPhysical = isCustom || !p.is_digital; %>
+        <% var hasElectronic = (isCustom && !isResinCustom) || (p.download_price > 0 && ['紙雕系列','雷雕系列','3D列印系列'].indexOf(p.series_name) !== -1); %>
+        <div class="product-card">
+          <div class="card-main">
+            <% if (p.image) { %>
+              <img src="/uploads/products/<%= p.image %>" alt="<%= p.title %>">
+            <% } else { %>
+              <div class="no-image">暫無圖片</div>
+            <% } %>
+            <div class="product-card-body">
+              <h4><%= p.title %></h4>
+              <div class="price-row">
+                <span class="card-series"><%= p.series_name %><% if (p.category_name && p.category_name !== p.series_name) { %> - <%= p.category_name %><% } %></span>
+              </div>
+            </div>
+          </div>
+          <div class="card-buy">
+            <% if (hasPhysical) { %>
+              <a href="/product/<%= p.id %>" class="card-buy-side card-physical">
+                <span class="dl-price"><%= isResinCustom ? '估價・洽設計師' : fmtPrice(p.price) %></span>
+                <span class="badge badge-physical">實體商品</span>
+              </a>
+            <% } else { %>
+              <div class="card-buy-side card-physical disabled">
+                <span class="dl-price"><%= fmtPrice(p.price) %></span>
+                <span class="badge badge-physical">實體商品</span>
+                <span class="buy-x red-x">✕</span>
+              </div>
+            <% } %>
+            <% if (hasElectronic) { %>
+              <a href="/product/<%= p.id %>?elec=1" class="card-buy-side card-dl">
+                <span class="dl-price"><%= fmtPrice(p.download_price) %></span>
+                <span class="badge badge-digital">電子檔下載</span>
+              </a>
+            <% } else { %>
+              <div class="card-buy-side card-dl disabled">
+                <span class="dl-price"><%= fmtPrice(p.download_price) %></span>
+                <span class="badge badge-digital">電子檔下載</span>
+                <span class="buy-x blue-x">✕</span>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<section id="series" class="series-grid">
+  <% categories.filter(function(s){ return s.series !== '活動'; }).forEach(function(s){ %>
+    <div class="series-card">
+      <h3><%= s.series %></h3>
+      <ul>
+        <% s.children.forEach(function(c){ %>
+          <li><a href="/category/<%= c.slug %>"><%= c.name %></a></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% }) %>
+</section>
+
+<%- include('../partials/series_showcase') %>
+
+<% if (slides.length > 1) { %>
+<script>
+(function () {
+  var el = document.getElementById('heroCarousel');
+  if (!el) return;
+  var slides = el.querySelectorAll('.hero-slide');
+  var dots = el.querySelectorAll('.hero-dot');
+  var timer = null;
+  var idx = 0;
+  var DELAY = 4500;
+
+  function show(i) {
+    idx = (i + slides.length) % slides.length;
+    slides.forEach(function (s, n) { s.classList.toggle('active', n === idx); });
+    dots.forEach(function (d, n) { d.classList.toggle('on', n === idx); });
+  }
+  function next() { show(idx + 1); }
+  function prev() { show(idx - 1); }
+  function play() { stop(); timer = setInterval(next, DELAY); }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+  el.querySelector('.hero-arrow.next').addEventListener('click', function (e) { e.preventDefault(); next(); play(); });
+  el.querySelector('.hero-arrow.prev').addEventListener('click', function (e) { e.preventDefault(); prev(); play(); });
+  dots.forEach(function (d, n) {
+    d.addEventListener('click', function (e) { e.preventDefault(); show(n); play(); });
+  });
+  el.addEventListener('mouseenter', stop);
+  el.addEventListener('mouseleave', play);
+
+  play();
+})();
+</script>
+<% } %>
+
+<%- include('../partials/footer') %>

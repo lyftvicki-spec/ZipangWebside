@@ -1,0 +1,114 @@
+<%- include('../partials/header') %>
+
+<nav class="breadcrumb"><a href="/">首頁</a> › <span><%= category.series %></span> › <b><%= category.name %></b></nav>
+
+<h1 class="page-title"><%= category.name %></h1>
+<p class="page-sub"><%= category.series %> · 共 <%= total %> 件商品</p>
+
+<% if ((category.series === '紙雕系列' || category.series === '3D列印系列') && (category.name || '').indexOf('客製') !== -1) { %>
+  <div class="notice custom-notice">
+    <b>客製訂購提醒</b>
+    <ul style="margin:8px 0 0 18px; line-height:1.9;">
+      <li>請提供 3 張以上照片作為製作參考。</li>
+      <li>並依照您傳來的照片人數估價：
+        <ul style="margin:2px 0 0 18px; list-style:disc;">
+          <% if (category.series === '紙雕系列') { %>
+          <li>1 人：NT$3,000 – NT$3,600 左右</li>
+          <li>2 人照片：NT$4,000 – NT$4,500 左右</li>
+          <% } else { %>
+          <li>1 人：NT$1,200 – NT$1,600 左右</li>
+          <li>2 人照片：NT$1,600 – NT$2,200 左右</li>
+          <% } %>
+        </ul>
+      </li>
+      <li>(+1 寵物 = 2 人價，+2 寵物 = 3 人價，以此類推)</li>
+      <li>工作天數約 7–15 天。</li>
+    </ul>
+  </div>
+<% } %>
+
+<% if (category.series === '雷雕系列' && (category.name || '').indexOf('客製') !== -1) { %>
+  <div class="notice custom-notice">
+    <b>客製訂購提醒</b>
+    <p style="margin:8px 0 0;">雷雕設計品與設計圖，須請與設計師聯繫商討細節與估價，謝謝您。</p>
+    <p style="margin:10px 0 0;"><a class="btn btn-outline btn-sm" href="/designers" style="text-decoration:none;">聯繫設計師</a></p>
+  </div>
+<% } %>
+
+<% if (category.series === '環氧樹脂藝術系列' && (category.name || '').indexOf('客製') !== -1) { %>
+  <div class="notice custom-notice">
+    <b>客製訂購提醒</b>
+    <p style="margin:8px 0 0;">此為客製商品，價格需與設計師個別溝通估價。請與設計師溝通聯繫，謝謝您。</p>
+    <p style="margin:10px 0 0;"><a class="btn btn-outline btn-sm" href="/designers" style="text-decoration:none;">聯繫設計師</a></p>
+  </div>
+<% } %>
+
+<% if (products.length === 0) { %>
+  <p class="empty">此分類尚無商品。</p>
+<% } else { %>
+  <div class="product-grid">
+    <% products.forEach(function(p){ %>
+      <% var isCustom = (category.name || '').indexOf('客製') !== -1; %>
+      <% var isResinCustom = category.series === '環氧樹脂藝術系列' && isCustom; %>
+      <% var hasPhysical = isCustom || !p.is_digital; %>
+      <% var hasElectronic = isElecCat || (isCustom && !isResinCustom) || (p.download_price > 0 && ['紙雕系列','雷雕系列','3D列印系列'].indexOf(category.series) !== -1); %>
+      <div class="product-card">
+        <div class="card-main">
+          <% if (p.image) { %>
+            <img src="/uploads/products/<%= p.image %>" alt="<%= p.title %>">
+          <% } else { %>
+            <div class="no-image">暫無圖片</div>
+          <% } %>
+          <div class="product-card-body">
+            <h4><%= p.title %></h4>
+            <div class="price-row">
+              <span class="card-series"><%= category.series %><% if (category.name && category.name !== category.series) { %> - <%= category.name %><% } %></span>
+            </div>
+          </div>
+        </div>
+        <div class="card-buy">
+          <% if (hasPhysical) { %>
+            <a href="/product/<%= p.id %>" class="card-buy-side card-physical">
+              <span class="dl-price"><%= isResinCustom ? '估價・洽設計師' : fmtPrice(p.price) %></span>
+              <span class="badge badge-physical">實體商品</span>
+            </a>
+          <% } else { %>
+            <div class="card-buy-side card-physical disabled">
+              <span class="dl-price"><%= fmtPrice(p.price) %></span>
+              <span class="badge badge-physical">實體商品</span>
+              <span class="buy-x red-x">✕</span>
+            </div>
+          <% } %>
+          <% if (hasElectronic) { %>
+            <a href="/product/<%= p.id %>?elec=1" class="card-buy-side card-dl">
+              <span class="dl-price"><%= isResinCustom ? '估價・洽設計師' : fmtPrice(p.download_price) %></span>
+              <span class="badge badge-digital">電子檔下載</span>
+            </a>
+          <% } else { %>
+            <div class="card-buy-side card-dl disabled">
+              <span class="dl-price"><%= fmtPrice(p.download_price) %></span>
+              <span class="badge badge-digital">電子檔下載</span>
+              <span class="buy-x blue-x">✕</span>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<% if (isElecCat && totalPages > 1) { %>
+  <div class="pagination">
+    <% if (page > 1) { %>
+      <a class="page-link" href="?page=<%= page - 1 %>">上一頁</a>
+    <% } %>
+    <% for (var pp = 1; pp <= totalPages; pp++) { %>
+      <a class="page-link <%= pp === page ? 'on' : '' %>" href="?page=<%= pp %>"><%= pp %></a>
+    <% } %>
+    <% if (page < totalPages) { %>
+      <a class="page-link" href="?page=<%= page + 1 %>">下一頁</a>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

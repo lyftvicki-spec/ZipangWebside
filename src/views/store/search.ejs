@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+
+<h1 class="page-title"><%= title %></h1>
+
+<% if (keyword) { %>
+  <p class="page-sub">搜尋「<%= keyword %>」找到 <%= results.length %> 筆結果</p>
+<% } %>
+
+<% if (results.length === 0) { %>
+  <p class="empty">沒有符合的商品。</p>
+<% } else { %>
+  <div class="product-grid">
+    <% results.forEach(function(p){ %>
+      <div class="product-card">
+        <a href="/product/<%= p.id %>">
+          <% if (p.image) { %>
+            <img src="/uploads/products/<%= p.image %>" alt="<%= p.title %>">
+          <% } else { %>
+            <div class="no-image">暫無圖片</div>
+          <% } %>
+          <div class="product-card-body">
+            <h4><%= p.title %></h4>
+            <div class="price"><%= fmtPrice(p.price) %></div>
+          </div>
+        </a>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>
